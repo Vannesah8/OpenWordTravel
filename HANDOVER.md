@@ -5,14 +5,14 @@
 - Source: Vannesah8/OpenWordTravel, main branch. Arrange transfer to the client's GitHub account after acceptance.
 - Hosting: Vercel. Arrange project transfer or client-owned deployment; verify domain and environment settings after transfer.
 - Email inbox: hello@openworldtravel.tours. Client should control inbox and recovery settings.
-- HostAfrica SMTP and Cloudflare Turnstile: use client-owned accounts and rotate credentials after transfer. Never send API keys in email or commit them.
+- HostAfrica SMTP: use client-owned accounts and rotate credentials after transfer. Never send API keys in email or commit them.
 
 ## Production configuration
-Set SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASSWORD, TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in Vercel production environment. Confirm the SMTP hostname and credentials in HostAfrica's email configuration panel, retain existing inbox MX records, configure Turnstile for the production hostname, and redeploy. GET /api/enquiry should return enabled:true and a public site key only. This checks configuration presence, not SMTP connectivity. SMTP message IDs support tracing but do not guarantee duplicate suppression.
+Set SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, and SMTP_PASSWORD in Vercel production environment. Confirm the SMTP hostname and credentials in HostAfrica's email configuration panel, retain existing inbox MX records, and redeploy. GET /api/enquiry should return enabled:true and a signed timing challenge. This checks configuration presence, not SMTP connectivity. SMTP message IDs support tracing but do not guarantee duplicate suppression. Spam mitigation uses origin checks, a signed timing challenge, honeypot and per-instance rate limits; these are not distributed or equivalent to CAPTCHA. Monitor mail abuse and add durable rate limiting if needed.
 
 ## Acceptance tests (not yet signed off)
 - Open production on desktop and mobile; verify HTTPS, navigation, hamburger menu, logo, destination images, package filtering and currency conversion.
-- Open a package enquiry, complete required fields, verify invalid input is rejected, pass Turnstile and send a test with a controlled email address.
+- Open a package enquiry, complete required fields, verify invalid input is rejected, send a test with a controlled email address.
 - Verify office receives the enquiry, reply-to points to the customer, customer acknowledgement arrives and both references match.
 - Verify manual email/download fallback; no payment or confirmed reservation should be implied.
 - Check privacy and booking terms, sitemap.xml, robots.txt and social preview. Client must approve legal text and image rights. Submit sitemap via client-owned Google Search Console.
