@@ -1,10 +1,12 @@
 const crypto = require('node:crypto');
+const nodemailer = require('nodemailer');
+const configured = () => !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD && ['465','587'].includes(process.env.SMTP_PORT || '465') && process.env.TURNSTILE_SECRET_KEY && process.env.TURNSTILE_SITE_KEY);
 const inbox = 'hello@openworldtravel.tours';
 module.exports = async (req,res) => {
   res.setHeader('Cache-Control','no-store');
-  if(req.method==='GET') return res.status(200).json({siteKey:process.env.TURNSTILE_SITE_KEY||'',enabled:!!(process.env.RESEND_API_KEY&&process.env.TURNSTILE_SECRET_KEY&&process.env.TURNSTILE_SITE_KEY)});
+  if(req.method==='GET') return res.status(200).json({siteKey:process.env.TURNSTILE_SITE_KEY||'',enabled:configured()});
   if(req.method!=='POST') return res.status(405).json({error:'Method not allowed'});
-  if(!process.env.RESEND_API_KEY||!process.env.TURNSTILE_SECRET_KEY||!process.env.TURNSTILE_SITE_KEY) return res.status(503).json({error:'Online sending is not configured yet.'});
+  if(!configured()) return res.status(503).json({error:'Online sending is not configured yet.'});
   try {
     const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
     if(!b||typeof b!=='object'||JSON.stringify(b).length>16000) return res.status(400).json({error:'Invalid enquiry.'});
@@ -15,10 +17,12 @@ module.exports = async (req,res) => {
     const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:process.env.TURNSTILE_SECRET_KEY,response:b.token}),signal:AbortSignal.timeout(10000)});
     const check=await verify.json(); if(!check.success)return res.status(400).json({error:'Please complete the security check again.'});
     const ref=b.ref;
-    const sender=process.env.RESEND_FROM||'OpenWorld Travel <hello@openworldtravel.tours>';
+    const sender={name:'OpenWorld Travel',address:process.env.SMTP_USER};
     const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const details=Object.entries(v).map(([k,val])=>k+': '+(val||'Not specified')).join('\n');
-    const send=async (payload,key)=>{const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({from:sender,...payload}),signal:AbortSignal.timeout(15000)});return r.ok;};
+    const port=Number(process.env.SMTP_PORT||465);
+    const transport=nodemailer.createTransport({host:process.env.SMTP_HOST,port,secure:port===465,requireTLS:port===587,auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASSWORD},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000});
+    const send=async(payload,key)=>{const {reply_to,...mail}=payload;const r=await transport.sendMail({from:sender,...mail,replyTo:reply_to,messageId:'<'+key+'@openworldtravel.tours>'});return r.accepted.length>0;};
     const id=crypto.createHash('sha256').update(ref+v.email).digest('hex');
     const accepted=await send({to:[inbox],reply_to:v.email,subject:'New travel enquiry '+ref,text:details+'\nReference: '+ref},id+'-office');
     if(!accepted)return res.status(502).json({error:'The enquiry could not be sent. Please retry or email us directly.'});
