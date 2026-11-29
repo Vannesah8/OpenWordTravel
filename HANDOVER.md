@@ -5,10 +5,10 @@
 - Source: Vannesah8/OpenWordTravel, main branch. Arrange transfer to the client's GitHub account after acceptance.
 - Hosting: Vercel. Arrange project transfer or client-owned deployment; verify domain and environment settings after transfer.
 - Email inbox: hello@openworldtravel.tours. Client should control inbox and recovery settings.
-- Resend and Cloudflare Turnstile: use client-owned accounts and rotate credentials after transfer. Never send API keys in email or commit them.
+- HostAfrica SMTP and Cloudflare Turnstile: use client-owned accounts and rotate credentials after transfer. Never send API keys in email or commit them.
 
 ## Production configuration
-Set RESEND_API_KEY, RESEND_FROM (OpenWorld Travel <bookings@mail.openworldtravel.tours>), TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in Vercel production environment. Verify mail.openworldtravel.tours in Resend, retain existing inbox MX records, configure Turnstile for the production hostname, and redeploy. GET /api/enquiry should return enabled:true and a public site key only.
+Set SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASSWORD, TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in Vercel production environment. Confirm the SMTP hostname and credentials in HostAfrica's email configuration panel, retain existing inbox MX records, configure Turnstile for the production hostname, and redeploy. GET /api/enquiry should return enabled:true and a public site key only. This checks configuration presence, not SMTP connectivity. SMTP message IDs support tracing but do not guarantee duplicate suppression.
 
 ## Acceptance tests (not yet signed off)
 - Open production on desktop and mobile; verify HTTPS, navigation, hamburger menu, logo, destination images, package filtering and currency conversion.
