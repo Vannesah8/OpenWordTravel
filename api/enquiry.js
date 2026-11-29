@@ -1,21 +1,34 @@
 const crypto = require('node:crypto');
 const nodemailer = require('nodemailer');
-const configured = () => !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD && ['465','587'].includes(process.env.SMTP_PORT || '465') && process.env.TURNSTILE_SECRET_KEY && process.env.TURNSTILE_SITE_KEY);
+const configured = () => !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD && ['465','587'].includes(process.env.SMTP_PORT || '465'));
+const attempts = new Map();
+const sign = t => crypto.createHmac('sha256',process.env.SMTP_PASSWORD).update(String(t)).digest('hex');
+const allowed = (key,limit) => {
+  const now=Date.now();
+  for(const [k,v] of attempts) if(v.until<=now) attempts.delete(k);
+  const v=attempts.get(key);
+  if(v){if(v.count>=limit)return false;v.count++;return true;}
+  if(attempts.size>=5000)return false;
+  attempts.set(key,{count:1,until:now+600000});return true;
+};
 const inbox = 'hello@openworldtravel.tours';
 module.exports = async (req,res) => {
   res.setHeader('Cache-Control','no-store');
-  if(req.method==='GET') return res.status(200).json({siteKey:process.env.TURNSTILE_SITE_KEY||'',enabled:configured()});
+  if(req.method==='GET') {const t=Date.now();return res.status(200).json(configured()?{enabled:true,t,proof:sign(t)}:{enabled:false});}
   if(req.method!=='POST') return res.status(405).json({error:'Method not allowed'});
   if(!configured()) return res.status(503).json({error:'Online sending is not configured yet.'});
   try {
+    if(!['https://openworldtravel.tours','https://www.openworldtravel.tours'].includes(req.headers.origin)) return res.status(403).json({error:'Invalid request origin.'});
+    const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+    if(!allowed('ip:'+ip,8))return res.status(429).json({error:'Too many attempts. Please try again later.'});
     const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
     if(!b||typeof b!=='object'||JSON.stringify(b).length>16000) return res.status(400).json({error:'Invalid enquiry.'});
     const fields={name:100,email:254,experience:150,country:100,date:30,people:3,budget:80,notes:2000};
     const v={};
     for(const [k,max] of Object.entries(fields)){if(typeof b[k]!=='string'||b[k].length>max)return res.status(400).json({error:'Invalid enquiry fields.'});v[k]=b[k].trim();}
-    if(!v.name||!v.experience||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)||!/^\d+$/.test(v.people)||+v.people<1||+v.people>30||typeof b.token!=='string'||b.token.length>2048||!/^OWT-[0-9]{8}-[A-Z0-9]{5}$/.test(b.ref||''))return res.status(400).json({error:'Please check your enquiry details.'});
-    const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:process.env.TURNSTILE_SECRET_KEY,response:b.token}),signal:AbortSignal.timeout(10000)});
-    const check=await verify.json(); if(!check.success)return res.status(400).json({error:'Please complete the security check again.'});
+    if(!v.name||!v.experience||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)||!/^\d+$/.test(v.people)||+v.people<1||+v.people>30||!/^OWT-[0-9]{8}-[A-Z0-9]{5}$/.test(b.ref||''))return res.status(400).json({error:'Please check your enquiry details.'});
+    if(b.website!==''||!Number.isSafeInteger(b.t)||Date.now()-b.t<2000||Date.now()-b.t>3600000||typeof b.proof!=='string'||!/^[a-f0-9]{64}$/.test(b.proof)||!crypto.timingSafeEqual(Buffer.from(b.proof,'hex'),Buffer.from(sign(b.t),'hex')))return res.status(400).json({error:'Please refresh the page and try again.'});
+    if(!allowed('email:'+v.email.toLowerCase(),2)||!allowed('global',40))return res.status(429).json({error:'Too many enquiries. Please email us directly.'});
     const ref=b.ref;
     const sender={name:'OpenWorld Travel',address:process.env.SMTP_USER};
     const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
