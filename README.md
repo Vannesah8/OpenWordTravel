@@ -31,3 +31,9 @@ Open `index.html` using VS Code Live Server or a static file server. Keep `asset
 - On mobile, the gallery becomes a manual swipe carousel.
 - Requests 3840-pixel-wide versions of the existing external destination photos where the source supports that resolution, with bundled SVG fallbacks. They are **not guaranteed to be native 4K source photographs**. For reliable production quality, replace URLs with licensed locally hosted high-resolution files before launch.
 - Booking enquiry functionality remains a preview and does not create confirmed reservations.
+
+
+## VELTRAZA rebrand preview
+- Retain the existing navy, turquoise, gold and cream colour palette and all website features.
+- Montserrat is used across the website; the temporary wordmark is pending final logo artwork.
+- The existing domain and enquiry mailbox remain unchanged until a separate migration is approved.
