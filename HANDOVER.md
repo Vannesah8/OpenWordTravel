@@ -1,4 +1,4 @@
-# OpenWorld Travel — handover guide
+# VELTRAZA TOURS — handover guide
 
 ## Ownership
 - Domain: openworldtravel.tours (HostAfrica). Confirm client controls billing, renewal, DNS and recovery email.
@@ -23,3 +23,9 @@ Edit index.html and assets through GitHub; changes to main deploy through the co
 
 ## Final acceptance
 Record date, client approval, tested deployment URL, inbox test result, ownership confirmation and remaining exceptions. Do not mark handover complete until live tests and ownership checks pass.
+
+## Rebranding and pricing
+- The approved visual concept uses the new VELTRAZA logo; retain original artwork for brand documentation and the optimised web image for the site.
+- Client to approve 2027 supplier-backed rates and package inclusions before any price is published. Confirm seasons, residency, group size, room share and exclusions.
+- Client handover should include the branding showcase with logo, business cards, banners, luggage, vehicle and T-shirt/polo mockups. Mockups are concepts rather than print-ready production artwork.
+- Existing openworldtravel.tours domain and mailbox stay active pending new domain and email migration.

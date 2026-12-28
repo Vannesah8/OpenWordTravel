@@ -1,4 +1,4 @@
-# OpenWorld Travel — Client Preview v5 (Global Destinations)
+# VELTRAZA TOURS — Client Preview v5 (Global Destinations)
 
 ## What changed
 - Currency converter repositioned near the bottom, directly before the footer.
@@ -8,11 +8,11 @@
 - Local SVG destination fallbacks bundled for new imagery. Existing African illustration fallbacks retained.
 
 ## Run locally
-Open `index.html` using VS Code Live Server or a static file server. Keep `assets/`, `openworld-logo.png`, and `openworld-emblem.png` together with index.html. No build system is required.
+Open `index.html` using VS Code Live Server or a static file server. Keep `assets/` and `veltraza-logo.png` together with index.html. No build system is required.
 
 ## Before production
 - Image photographs are external Unsplash image URLs and may not display in all environments. Local SVG illustrations remain as fallback; replace with appropriately licensed local photography for final launch.
-- Booking is an enquiry-preview flow only. It does not store bookings or send mail automatically. The proposed `bookings@openworldtravel.com` email must be provisioned before launch.
+- Booking is enquiry-based, not a confirmed reservation. Online sending uses configured SMTP when available; manual email/download remain available. The current mailbox is hello@openworldtravel.tours until a new domain and inbox are confirmed.
 - All itineraries are illustrative and priced on request; do not imply availability or confirmed supplier partnerships.
 - Currency converter requires network access to its exchange-rate data provider.
 
@@ -31,3 +31,7 @@ Open `index.html` using VS Code Live Server or a static file server. Keep `asset
 - On mobile, the gallery becomes a manual swipe carousel.
 - Requests 3840-pixel-wide versions of the existing external destination photos where the source supports that resolution, with bundled SVG fallbacks. They are **not guaranteed to be native 4K source photographs**. For reliable production quality, replace URLs with licensed locally hosted high-resolution files before launch.
 - Booking enquiry functionality remains a preview and does not create confirmed reservations.
+
+## VELTRAZA rebrand
+- Uses the selected travel-route V logo and Montserrat UI typography, with existing editorial serif headings.
+- Keeps current domain, email routing, itinerary filters and enquiry flow. Actual package rates require supplier costing and client approval before publication.
