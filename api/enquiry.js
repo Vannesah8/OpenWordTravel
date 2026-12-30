@@ -23,7 +23,7 @@ module.exports = async (req,res) => {
     if(!allowed('ip:'+ip,8))return res.status(429).json({error:'Too many attempts. Please try again later.'});
     const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
     if(!b||typeof b!=='object'||JSON.stringify(b).length>16000) return res.status(400).json({error:'Invalid enquiry.'});
-    const fields={name:100,email:254,experience:150,country:100,date:30,people:3,budget:80,notes:2000};
+    const fields={name:100,email:254,experience:150,country:100,date:30,people:3,notes:2000};
     const v={};
     for(const [k,max] of Object.entries(fields)){if(typeof b[k]!=='string'||b[k].length>max)return res.status(400).json({error:'Invalid enquiry fields.'});v[k]=b[k].trim();}
     if(!v.name||!v.experience||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)||!/^\d+$/.test(v.people)||+v.people<1||+v.people>30||!/^(?:OWT|VTZ)-[0-9]{8}-[A-Z0-9]{5}$/.test(b.ref||''))return res.status(400).json({error:'Please check your enquiry details.'});
@@ -44,3 +44,4 @@ module.exports = async (req,res) => {
     return res.status(200).json({received:true,acknowledgement:ack,ref});
   }catch{return res.status(503).json({error:'Online sending is temporarily unavailable. Please retry or contact us directly.'});}
 };
+

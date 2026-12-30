@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#071d35">
+<title>Offline | VELTRAZA TOURS</title>
+<style>
+@font-face{font-family:Montserrat;src:url('/assets/veltraza/fonts/montserrat.woff2') format('woff2');font-weight:400 700;font-display:swap}
+*{box-sizing:border-box}html{background:#061a2b;color-scheme:dark}body{margin:0;font-family:Montserrat,Arial,sans-serif;color:#fff}
+main{min-height:100vh;min-height:100svh;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:flex-end;padding:clamp(28px,7vw,112px);overflow:hidden}
+.lion{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:35% center;z-index:-2}
+main::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#071d3505 18%,#071d3566 50%,#061a2bef 84%)}
+.message{width:min(100%,455px);text-align:left}
+h1{font-size:clamp(62px,8vw,108px);font-weight:650;letter-spacing:-.07em;line-height:1.05;margin:0 0 15px}
+p{font-size:clamp(14px,2vw,17px);color:#e2e9e8;line-height:1.7;margin:0 0 26px;max-width:300px}
+.retry{display:inline-flex;min-height:48px;align-items:center;justify-content:center;border:0;background:#dfb96f;color:#071d35;text-decoration:none;font-family:inherit;font-size:14px;font-weight:700;padding:13px 26px;cursor:pointer}
+.retry:hover{background:#f2d19a}.retry:focus-visible{outline:3px solid #60c7c5;outline-offset:4px}
+.credit{position:absolute;bottom:14px;left:18px;font-size:10px;color:#fff;text-decoration:none;padding:5px 8px;background:#061a2b9e}.credit a{color:inherit}
+@media(max-width:700px){main{align-items:flex-end;justify-content:flex-start;padding:36px 25px 72px}.lion{object-position:20% center}main::before{background:linear-gradient(180deg,#061a2b06 22%,#061a2b20 43%,#061a2bdd 75%,#061a2b 100%)}.message{width:100%}p{max-width:280px;margin-bottom:20px}.credit{left:18px;bottom:13px}}
+</style>
+</head>
+<body>
+<main>
+<img class="lion" src="/assets/veltraza/photos/kruger.webp" alt="A lion resting in the grass in Kruger National Park">
+<div class="message">
+<h1>Offline</h1>
+<p>Check your internet connection or try again in a moment.</p>
+<a href="/" class="retry">Try again</a>
+</div>
+<div class="credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Lion_Kruger_National_Park.jpg">Chris Eason</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></div>
+</main>
+</body>
+</html>
