@@ -367,3 +367,6 @@ html{scroll-padding-top:26px}
 @media(min-width:901px){.discover-map{height:575px;min-height:575px;align-self:start}}
 @media(min-width:621px) and (max-width:900px){.discover-map{height:535px;min-height:535px;align-self:start}}
 @media(max-width:620px){.discover-photo.is-placeholder{height:115px}}
+
+.discover-panel{transition:opacity .18s ease}
+.discover-panel.is-flying{opacity:.58;pointer-events:none}

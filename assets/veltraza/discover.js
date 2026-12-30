@@ -162,7 +162,7 @@
   ctx2.putImageData(data,0,0)
  }
  let lastRegionKey='',pendingDraw=0,markerFrame=0;
- const surfaceDpr=()=>gl?Math.min(devicePixelRatio||1,transitioning?(W<=360?.85:1):W<=360?1.25:1.5):Math.min(transitioning?.76:1,(transitioning?235:300)/Math.max(1,W));
+ const surfaceDpr=()=>gl?Math.min(devicePixelRatio||1,W<=360?1.05:1.3):Math.min(1,280/Math.max(1,W));
  function resizeSurface(){let d=surfaceDpr(),sw=Math.max(1,Math.round(W*d)),sh=Math.max(1,Math.round(H*d));if(surface.width!==sw||surface.height!==sh){surface.width=sw;surface.height=sh}}
  function setRegionVisible(visible){if(regional.hidden===visible)regional.hidden=!visible}
  function drawRegional(){
@@ -198,7 +198,8 @@
  function findCountry(lon,lat){return countries.find(c=>c.p.some(poly=>contains(lon,lat,poly[0])&&!poly.slice(1).some(r=>contains(lon,lat,r))))}
  function interruptIdle(delay=2500){idleUntil=performance.now()+delay;lastSpin=0}
  function updateSpinButton(){spinButton.hidden=!!selectedCountry;spinButton.textContent=userPaused||(motionPreference.matches&&!explicitMotion)?'Resume rotation':'Pause rotation';spinButton.setAttribute('aria-pressed',String(userPaused||(motionPreference.matches&&!explicitMotion)))}
- let explicitMotion=false;
+ let explicitMotion=false,pendingPanel=null;
+ const panel=$('discoverPanel');
  function rotationAllowed(t){return sceneVisible&&!document.hidden&&!selectedCountry&&!drag&&!transitioning&&!userPaused&&(!motionPreference.matches||explicitMotion)&&!markers.matches(':focus-within')&&t>=idleUntil}
  function spin(t){
   spinRaf=0;
@@ -213,14 +214,18 @@
  function scheduleSpin(){if(!spinRaf&&sceneVisible&&!document.hidden)spinRaf=requestAnimationFrame(spin)}
  spinButton.addEventListener('click',()=>{if(motionPreference.matches&&!explicitMotion){explicitMotion=true;userPaused=false}else userPaused=!userPaused;interruptIdle(userPaused?0:350);updateSpinButton();scheduleSpin()});
  motionPreference.addEventListener('change',()=>{explicitMotion=false;updateSpinButton();interruptIdle()});
- function finishFlight(){transitioning=false;root.dataset.flight='idle';markers.classList.remove('is-flying');lastRegionKey='';resizeSurface();draw(true)}
+ function finishFlight(){
+  transitioning=false;root.dataset.flight='idle';lastRegionKey='';
+  if(pendingPanel){const update=pendingPanel;pendingPanel=null;update()}
+  rebuildMarkers();markers.classList.remove('is-flying');panel.classList.remove('is-flying');panel.inert=false;panel.removeAttribute('aria-busy');draw(true)
+ }
  const smoothstep=x=>{const q=Math.max(0,Math.min(1,x));return q*q*(3-2*q)};
  function animate(lon,lat,z){
-  cancelAnimationFrame(raf);cancelAnimationFrame(pendingDraw);pendingDraw=0;transitioning=true;root.dataset.flight='moving';markers.classList.add('is-flying');interruptIdle(3200);setRegionVisible(false);
+  cancelAnimationFrame(raf);cancelAnimationFrame(pendingDraw);pendingDraw=0;transitioning=true;root.dataset.flight='moving';markers.classList.add('is-flying');panel.classList.add('is-flying');panel.inert=true;panel.setAttribute('aria-busy','true');interruptIdle(3200);setRegionVisible(false);
   const x=clon,y=clat,startZoom=zoom,dx=((lon-x+540)%360)-180,dy=lat-y,dist=Math.hypot(dx*Math.cos((y+lat)*.5*rad),dy),now=performance.now();
   const bothClose=startZoom>2&&z>2,mid=bothClose&&dist>16?Math.min(1.5,startZoom,z):null,duration=mid?1350:dist>75?1200:950;
   if(motionPreference.matches&&!explicitMotion){clon=x+dx;clat=lat;zoom=z;finishFlight();return}
-  resizeSurface();let elapsed=0,previous=now;
+  let elapsed=0,previous=now;
   function tick(t){
    elapsed+=Math.min(48,Math.max(1,t-previous));previous=t;let q=Math.min(1,elapsed/duration),pan=smoothstep(q/.91);
    clon=x+dx*pan;clat=y+dy*pan;
@@ -256,20 +261,22 @@
  function listPlaces(places){let list=$('discoverAttractions'),scroll=list.dataset.country===selectedCountry?list.scrollTop:0;list.dataset.country=selectedCountry||'';list.replaceChildren();places.forEach((p,i)=>{let btn=document.createElement('button');btn.type='button';btn.className='discover-attraction';btn.setAttribute('aria-pressed',String(i===selectedPlace));let name=document.createElement('span'),rate=document.createElement('span');name.className='attraction-name';rate.className='attraction-rate';name.textContent=p[0];let pack=packageById[p[3]];rate.textContent=pack?priceText(pack):'Request quote';btn.append(name,rate);btn.addEventListener('click',()=>choosePlace(i));list.append(btn)});list.hidden=!places.length;list.scrollTop=scroll}
  function reset(){
   selectedCountry=null;selectedPlace=-1;countrySelect.value='';$('discoverCountryLabel').textContent='The world';$('discoverHint').textContent='Drag to rotate · Tap a country';
-  $('discoverOverline').textContent='Start exploring';$('discoverTitle').textContent='One world. Countless experiences.';setPhoto('savannah-giraffe','African savannah at sunset');
-  $('discoverIntro').textContent=worldIntro;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;$('discoverAttractions').hidden=true;$('discoverKenya').hidden=false;
-  updateSpinButton();rebuildMarkers();animate(35,8,1)
+  pendingPanel=()=>{$('discoverOverline').textContent='Start exploring';$('discoverTitle').textContent='One world. Countless experiences.';setPhoto('savannah-giraffe','African savannah at sunset');
+   $('discoverIntro').textContent=worldIntro;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;$('discoverAttractions').hidden=true;$('discoverKenya').hidden=false};
+  updateSpinButton();animate(35,8,1)
  }
  function chooseCountry(id){
   let c=countryById[id];if(!c)return;let data=catalog[id];selectedCountry=id;selectedPlace=-1;countrySelect.value=id;$('discoverCountryLabel').textContent=c.n;
   $('discoverHint').textContent=data?'Select a glowing attraction':'Drag to explore nearby countries';
-  $('discoverKenya').hidden=true;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;
-  $('discoverOverline').textContent=data?(data.places.length+' featured attractions'):'Explore destinations';
-  $('discoverTitle').textContent=c.n;setPhoto(data?.photo,'Travel inspiration for '+c.n);
-  $('discoverIntro').textContent=data?'Choose an attraction to see its available package and starting rate.':'We have not published attraction rates for this country yet. Ask us about a tailor-made journey.';
-  listPlaces(data?.places||[]);
-  if(!data){let btn=$('discoverBook');btn.removeAttribute('data-book');btn.dataset.destination=c.n;$('discoverPackage').textContent='Tailor-made itinerary';$('discoverAmount').textContent='On request';$('discoverDuration').textContent='Custom quotation';$('discoverPrice').hidden=false}
-  updateSpinButton();rebuildMarkers();animate(...(data?.center||c.c),data?.zoom||2.5)
+  pendingPanel=()=>{
+   $('discoverKenya').hidden=true;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;
+   $('discoverOverline').textContent=data?(data.places.length+' featured attractions'):'Explore destinations';
+   $('discoverTitle').textContent=c.n;setPhoto(data?.photo,'Travel inspiration for '+c.n);
+   $('discoverIntro').textContent=data?'Choose an attraction to see its available package and starting rate.':'We have not published attraction rates for this country yet. Ask us about a tailor-made journey.';
+   listPlaces(data?.places||[]);
+   if(!data){let btn=$('discoverBook');btn.removeAttribute('data-book');btn.dataset.destination=c.n;$('discoverPackage').textContent='Tailor-made itinerary';$('discoverAmount').textContent='On request';$('discoverDuration').textContent='Custom quotation';$('discoverPrice').hidden=false}
+  };
+  updateSpinButton();animate(...(data?.center||c.c),data?.zoom||2.5)
  }
  function choosePlace(i){
   let data=catalog[selectedCountry],p=data?.places[i];if(!p)return;selectedPlace=i;const pack=packageById[p[3]],name=p[0];
@@ -279,7 +286,7 @@
   let book=$('discoverBook');if(pack){book.dataset.book=pack.name;book.removeAttribute('data-destination')}else{book.removeAttribute('data-book');book.dataset.destination=name}
   $('discoverPrice').hidden=false;$('discoverDisclaimer').hidden=!pack;listPlaces(data.places);rebuildMarkers();draw(true)
  }
- surface.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);transitioning=false;root.dataset.flight='idle';markers.classList.remove('is-flying');resizeSurface();interruptIdle();drag={x:e.clientX,y:e.clientY,lon:clon,lat:clat,moved:false};surface.setPointerCapture(e.pointerId)});
+ surface.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);if(transitioning)finishFlight();interruptIdle();drag={x:e.clientX,y:e.clientY,lon:clon,lat:clat,moved:false};surface.setPointerCapture(e.pointerId)});
  surface.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;if(!drag.moved)return;clon=drag.lon-dx*.48/zoom;clat=Math.max(-80,Math.min(80,drag.lat+dy*.42/zoom));requestDraw()});
  surface.addEventListener('pointerup',e=>{interruptIdle();if(!drag)return;let tap=!drag.moved;drag=null;if(tap){let rect=surface.getBoundingClientRect(),loc=inverse(e.clientX-rect.left,e.clientY-rect.top);let c=loc&&findCountry(...loc);if(c){chooseCountry(c.id);return}}draw(true)});
  surface.addEventListener('pointercancel',()=>{drag=null;interruptIdle();draw(true)});
