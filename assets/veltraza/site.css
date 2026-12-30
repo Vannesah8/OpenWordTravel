@@ -357,3 +357,13 @@ html{scroll-padding-top:26px}
 .discover-marker::before{border-color:#0c273b}
 .discover-marker span{text-shadow:0 1px 4px #000,0 0 8px #001217,0 0 4px #001217}
 @media(max-width:620px){.globe-controls{gap:5px}#globeSpin,#globeReset{padding:6px 8px;font-size:9px}.discover-toolbar strong{font-size:21px}}
+
+/* Stable composition during camera movement; markers move without triggering layout. */
+.discover-marker{left:0;top:0;will-change:transform}
+.discover-markers{transition:opacity .16s ease}
+.discover-markers.is-flying{opacity:0;pointer-events:none}
+.discover-markers.is-flying .discover-marker{pointer-events:none}
+.discover-photo.is-placeholder{height:150px;background:radial-gradient(ellipse at 83% 12%,#235062,#102d40 55%,#0c2434 100%)}
+@media(min-width:901px){.discover-map{height:575px;min-height:575px;align-self:start}}
+@media(min-width:621px) and (max-width:900px){.discover-map{height:535px;min-height:535px;align-self:start}}
+@media(max-width:620px){.discover-photo.is-placeholder{height:115px}}
