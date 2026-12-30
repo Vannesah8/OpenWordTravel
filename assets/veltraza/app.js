@@ -88,36 +88,4 @@ document.querySelectorAll('a[href="#currency"]').forEach(a=>a.addEventListener('
 if(window.location.hash==='#currency')openCurrency();
 window.addEventListener('hashchange',()=>{if(window.location.hash==='#currency')openCurrency();});
 
-// Featured places are a single interactive atlas, with no autoplay or clutter.
-(()=>{
- const tabs=[...document.querySelectorAll('.atlas-tab')];
- const panel=document.getElementById('atlas-panel'),image=document.getElementById('atlasImage');
- if(!tabs.length||!panel||!image)return;
- const featured={
-  mara:{name:'Maasai Mara',country:'Kenya',desc:'Open plains, wildlife encounters and unforgettable safari experiences.',src:photos.maraFeature,alt:'A giraffe in the golden African savannah at sunset',position:'50% 49%',enquiry:'Maasai Mara'},
-  diani:{name:'Diani & the coast',country:'Kenya',desc:'White sand, clear water and quiet escapes on the Indian Ocean.',src:photos.diani,alt:'White sand and blue water at Diani Beach',position:'50% 65%',enquiry:'Diani & the Coast'},
-  paris:{name:'Paris',country:'France',desc:'Landmark architecture, art, neighbourhood cafés and city escapes.',src:photos.paris,alt:'The Eiffel Tower beside the Seine at dusk',position:'50% 48%',enquiry:'Paris'},
-  bali:{name:'Bali',country:'Indonesia',desc:'Tropical stays, temple visits and time to slow down on the island.',src:photos.bali,alt:'A Balinese temple on a lake',position:'50% 48%',enquiry:'Bali'}
- };
- const name=document.getElementById('atlasTitle'),country=document.getElementById('atlasLocation'),desc=document.getElementById('atlasDescription'),plan=document.getElementById('atlasPlan');
- const media=matchMedia('(max-width:820px)');
- const setOrientation=()=>tabs[0].parentElement.setAttribute('aria-orientation',media.matches?'horizontal':'vertical');setOrientation();media.addEventListener('change',setOrientation);
- function select(tab,focus=false){
-  const item=featured[tab.dataset.atlas];if(!item)return;
-  for(const t of tabs){const selected=t===tab;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;}
-  panel.setAttribute('aria-labelledby',tab.id);
-  image.src=item.src;image.alt=item.alt;image.style.objectPosition=item.position;
-  name.textContent=item.name;country.textContent=item.country;desc.textContent=item.desc;plan.dataset.destination=item.enquiry;
-  if(focus)tab.focus();
- }
- for(const tab of tabs){
-  tab.addEventListener('click',()=>select(tab));
-  tab.addEventListener('keydown',e=>{
-   const index=tabs.indexOf(tab);let next;
-   if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;
-   else if(e.key=== 'ArrowDown'||e.key==='ArrowRight')next=(index+1)%tabs.length;
-   else if(e.key=== 'ArrowUp'||e.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;
-   else return;e.preventDefault();select(tabs[next],true);
-  });
- }
-})();
+

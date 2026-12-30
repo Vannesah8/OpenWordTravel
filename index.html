@@ -5,7 +5,7 @@
 
 <meta name="description" content="Tailor-made African safaris, beach escapes and journeys around the world, planned from Kenya.">
 <title>VELTRAZA TOURS | Luxury Safaris &amp; Worldwide Journeys</title>
-<link rel="stylesheet" href="/assets/veltraza/site.css?v=20261230c"><link rel="preload" href="/assets/veltraza/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/assets/veltraza/photos/safari-sunset.webp">
+<link rel="stylesheet" href="/assets/veltraza/site.css?v=20261230-globe1"><link rel="preload" href="/assets/veltraza/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/assets/veltraza/photos/safari-sunset.webp">
 <link rel="canonical" href="https://openworldtravel.tours/"/>
 <meta name="robots" content="index, follow"/>
 <meta name="theme-color" content="#071d35"/>
@@ -40,29 +40,36 @@
 <div class="searchshell"><details class="search-disclosure" id="journeySearch" open><summary>Find a journey</summary><form class="search" id="quickSearch"><div class="search-field"><label for="destinationFilter">Destination</label><select id="destinationFilter"><option value="all">Where would you like to go?</option><option>Kenya</option><option>Tanzania</option><option>Uganda</option><option>Rwanda</option><option>Multi-country</option><option value="South Africa">South Africa</option><option value="Europe">Europe</option><option value="Asia">Asia &amp; Islands</option></select></div><div class="search-field"><label for="styleFilter">Travel style</label><select id="styleFilter"><option value="all">All experiences</option><option>Luxury Safari</option><option>Beach &amp; Safari</option><option>Gorilla Trekking</option><option>Honeymoon</option><option value="City Break">City Break</option><option value="Cultural Escape">Cultural Escape</option><option value="Island Escape">Island Escape</option></select></div><div class="search-field"><label for="whenFilter">Travel month</label><input aria-label="Travel month" id="whenFilter" type="month"/></div><div class="search-field"><label for="peopleFilter">Travellers</label><select id="peopleFilter"><option value="2">2 Travellers</option><option value="1">1 Traveller</option><option value="3">3 Travellers</option><option value="4">4 Travellers</option><option value="5">5+ Travellers</option></select></div><button type="submit">Find journeys</button></form></details></div>
 <section class="section destinations" id="destinations" aria-labelledby="destination-heading">
  <div class="wrap">
-  <div class="section-lead"><div><div class="kicker">Where to go</div><h2 id="destination-heading">The places that stay with you.</h2></div><div><p>Start close to home in East Africa or follow your curiosity further afield. Every destination offers a different way to experience the world.</p></div></div>
-<div class="destination-atlas">
-  <div class="atlas-rail" role="tablist" aria-label="Featured destinations" aria-orientation="vertical">
-    <button class="atlas-tab" type="button" id="atlas-mara" role="tab" aria-selected="true" aria-controls="atlas-panel" tabindex="0" data-atlas="mara">
-      <span class="atlas-route-dot" aria-hidden="true"></span><span class="atlas-tab-copy"><span class="atlas-country">Kenya · Safari</span><span class="atlas-name">Maasai Mara</span></span>
-    </button>
-    <button class="atlas-tab" type="button" id="atlas-diani" role="tab" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-atlas="diani">
-      <span class="atlas-route-dot" aria-hidden="true"></span><span class="atlas-tab-copy"><span class="atlas-country">Kenya · Coast</span><span class="atlas-name">Diani</span></span>
-    </button>
-    <button class="atlas-tab" type="button" id="atlas-paris" role="tab" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-atlas="paris">
-      <span class="atlas-route-dot" aria-hidden="true"></span><span class="atlas-tab-copy"><span class="atlas-country">France · City</span><span class="atlas-name">Paris</span></span>
-    </button>
-    <button class="atlas-tab" type="button" id="atlas-bali" role="tab" aria-selected="false" aria-controls="atlas-panel" tabindex="-1" data-atlas="bali">
-      <span class="atlas-route-dot" aria-hidden="true"></span><span class="atlas-tab-copy"><span class="atlas-country">Indonesia · Island</span><span class="atlas-name">Bali</span></span>
-    </button>
-  </div>
-  <div class="atlas-stage" id="atlas-panel" role="tabpanel" aria-labelledby="atlas-mara">
-    <img id="atlasImage" src="/assets/veltraza/photos/savannah-giraffe.webp" alt="A giraffe in the golden African savannah at sunset" loading="lazy">
-    <div class="atlas-caption">
-      <div class="atlas-story"><span class="atlas-location" id="atlasLocation">Kenya</span><h3 id="atlasTitle">Maasai Mara</h3><p id="atlasDescription">Open plains, wildlife encounters and unforgettable safari experiences.</p></div>
-      <button class="btn atlas-cta" type="button" id="atlasPlan" data-destination="Maasai Mara">Plan this trip</button>
-    </div>
-  </div>
+  <div class="world-heading"><h2 id="destination-heading">Where to go</h2></div>
+<div class="discovery" id="discoverGlobe">
+ <div class="discover-map">
+   <div class="discover-toolbar">
+    <div><span class="discover-eyebrow">Explore destinations</span><strong id="discoverCountryLabel">The world</strong></div>
+    <button type="button" id="globeReset">World view</button>
+   </div>
+   <div class="discover-sphere" id="discoverSphere">
+     <canvas id="discoverCanvas" aria-label="Interactive globe; rotate by dragging, select a country by clicking or use the country selector"></canvas>
+     <div class="discover-markers" id="discoverMarkers"></div>
+   </div>
+   <div class="discover-tools">
+     <div class="discover-instruction"><span></span><span id="discoverHint">Drag to rotate · Tap a country</span></div>
+     <label class="discover-country-select">Country <select id="discoverCountrySelect"><option value="">Choose country</option></select></label>
+     <div class="discover-credit">Geography: Natural Earth</div>
+   </div>
+ </div>
+ <div class="discover-panel" id="discoverPanel">
+   <div class="discover-photo"><img id="discoverPhoto" src="/assets/veltraza/photos/savannah-giraffe.webp" alt="African savannah at sunset"><div class="discover-photo-content"><span id="discoverOverline">Start exploring</span><h3 id="discoverTitle">One world.<br>Countless experiences.</h3></div></div>
+   <div class="discover-detail">
+     <p id="discoverIntro">Select a country on the globe to discover its featured attractions, available journeys and starting prices.</p>
+     <div id="discoverAttractions" class="discover-attractions" hidden></div>
+     <div id="discoverPrice" class="discover-price" hidden>
+       <div><span id="discoverPackage"></span><strong id="discoverAmount"></strong><small id="discoverDuration"></small></div>
+       <button type="button" class="btn discover-book" id="discoverBook" data-book="">Request quote</button>
+     </div>
+     <p id="discoverDisclaimer" class="discover-disclaimer" hidden>Indicative starting package price per adult sharing. International flights excluded; final rates depend on travel dates and availability. Not an attraction entrance fee.</p>
+     <button id="discoverKenya" type="button" class="btn discover-book">Explore Kenya</button>
+   </div>
+ </div>
 </div>
   <details class="directory"><summary>Browse all 16 destinations</summary><div class="directory-grid"><a href="#journeys" data-destination="Maasai Mara">Maasai Mara</a><a href="#journeys" data-destination="Amboseli &amp; Tsavo">Amboseli &amp; Tsavo</a><a href="#journeys" data-destination="Diani &amp; the Coast">Diani &amp; the Coast</a><a href="#journeys" data-destination="Serengeti &amp; Ngorongoro">Serengeti &amp; Ngorongoro</a><a href="#journeys" data-destination="Gorilla Highlands">Gorilla Highlands</a><a href="#journeys" data-destination="Cape Town &amp; Winelands">Cape Town &amp; Winelands</a><a href="#journeys" data-destination="Kruger National Park">Kruger National Park</a><a href="#journeys" data-destination="Paris">Paris</a><a href="#journeys" data-destination="Rome &amp; Amalfi Coast">Rome &amp; Amalfi Coast</a><a href="#journeys" data-destination="Swiss Alps">Swiss Alps</a><a href="#journeys" data-destination="Barcelona">Barcelona</a><a href="#journeys" data-destination="Santorini &amp; Athens">Santorini &amp; Athens</a><a href="#journeys" data-destination="Dubai">Dubai</a><a href="#journeys" data-destination="Bali">Bali</a><a href="#journeys" data-destination="The Maldives">The Maldives</a><a href="#journeys" data-destination="Tokyo &amp; Kyoto">Tokyo &amp; Kyoto</a></div></details>
  </div>
@@ -106,7 +113,7 @@
  <details class="credits"><summary>Photography credits</summary><p>Existing travel photography from Unsplash. Supplementary images from Wikimedia Commons, compressed and displayed with responsive cropping:</p><ul><li><a href="https://commons.wikimedia.org/wiki/File:Diani_beach.JPG" target="_blank" rel="noopener">Diani Beach</a> — FredD, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:31_gorilla.jpg" target="_blank" rel="noopener">Mountain gorilla</a> — Brwynog, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Matterhorn_Riffelsee_Spiegelung.jpg" target="_blank" rel="noopener">Matterhorn</a> — Robertuswiki, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Barcelona,_Sagrada_Familia-PM_19005.jpg" target="_blank" rel="noopener">Sagrada Família</a> — PMRMaeyaert, <a href="https://creativecommons.org/licenses/by-sa/3.0/es/" target="_blank" rel="noopener">CC BY-SA 3.0/es</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Amboseli_Park_-_Kilimanjaro_elephant.jpg" target="_blank" rel="noopener">Amboseli</a> — Lafleursauvage, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Lion_Kruger_National_Park.jpg" target="_blank" rel="noopener">Kruger lion</a> — Chris Eason, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</li></ul></details>
 </div></footer>
 <div aria-labelledby="modalTitle" aria-modal="true" class="modal-overlay" id="bookingModal" role="dialog"><div class="modal"><button aria-label="Close enquiry form" class="close" id="closeModal">×</button><h2 id="modalTitle">Plan your journey</h2><p>Share a few details and prepare a personalised travel enquiry. Sending an enquiry does not confirm a reservation.</p><div aria-live="polite" class="success" id="success" role="status"></div><form id="bookingForm"><p class="notice">We use your details to respond to your travel enquiry. Read our <a style="text-decoration:underline" href="/privacy.html" >Privacy Policy</a> and <a style="text-decoration:underline" href="/booking-terms.html" >Booking Terms</a> before continuing. Do not enter passport, payment or sensitive personal details.</p><div class="form-grid"><div class="field full"><label for="bookPackage">Selected experience</label><select id="bookPackage" required=""></select></div><div class="field"><label for="bookName">Full name *</label><input id="bookName" maxlength="100" placeholder="Your full name" required=""/></div><div class="field"><label for="bookEmail">Email address *</label><input id="bookEmail" placeholder="name@example.com" required="" type="email"/></div><div class="field"><label for="bookCountry">Country of residence</label><input id="bookCountry" placeholder="e.g. United Kingdom"/></div><div class="field"><label for="bookDate">Preferred start date</label><input id="bookDate" type="date"/></div><div class="field"><label for="bookPeople">Number of travellers *</label><input id="bookPeople" max="30" min="1" required="" type="number" value="2"/></div><div class="field full"><label for="bookNotes">Your dream journey</label><textarea id="bookNotes" placeholder="Tell us about your interests, preferred accommodation, room sharing, residency (for safari rates), or any special occasion..."></textarea></div></div><p class="notice">You can submit your enquiry online when available, or send it using your email application. No booking is confirmed by this form.</p><button class="btn" type="submit">Review enquiry</button></form></div></div>
-<script src="/assets/veltraza/app.js?v=20261230c" defer></script>
+<script src="/assets/veltraza/app.js?v=20261230-globe1" defer></script><script src="/assets/veltraza/world-geography.js?v=20261230-globe1" defer></script><script src="/assets/veltraza/discover.js?v=20261230-globe1" defer></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});}</script></body></html>
 
 
