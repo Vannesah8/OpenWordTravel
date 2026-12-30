@@ -101,7 +101,7 @@
  for(const [label,items] of [['Featured destinations',sortedCountries.filter(c=>catalog[c.id])],['Other countries',sortedCountries.filter(c=>!catalog[c.id])]]){let group=document.createElement('optgroup');group.label=label;for(const c of items){let o=document.createElement('option');o.value=c.id;o.textContent=c.n;group.append(o)}countrySelect.append(group)}
  root.dataset.markets=Object.keys(catalog).length;
  root.dataset.attractions=Object.values(catalog).reduce((sum,c)=>sum+c.places.length,0);
- const worldIntro='Explore '+root.dataset.attractions+' attractions across '+root.dataset.markets+' featured countries. Select a country to see its destinations and starting prices.';
+ const worldIntro=root.dataset.attractions+' attractions across '+root.dataset.markets+' featured countries. Select a country for destinations and starting prices.';
  $('discoverIntro').textContent=worldIntro;
  let selectedCountry=null,selectedPlace=-1,clon=35,clat=8,zoom=1,raf=0,W=0,H=0,drag=null,markerList=[];
  let sceneVisible=false,userPaused=false,transitioning=false,idleUntil=performance.now()+1100,spinRaf=0,lastSpin=0,textureReady=false;
@@ -288,7 +288,7 @@
  function reset(){
   if(!selectedCountry&&!transitioning)return;
   returningToWorld=true;userPaused=false;selectedCountry=null;selectedPlace=-1;countrySelect.value='';$('discoverCountryLabel').textContent='The world';$('discoverHint').textContent='Drag to rotate · Tap a country';
-  pendingPanel=()=>{$('discoverOverline').textContent='Start exploring';$('discoverTitle').textContent='One world. Countless experiences.';setPhoto('savannah-giraffe','African savannah at sunset');
+  pendingPanel=()=>{$('discoverOverline').textContent='';$('discoverTitle').textContent='Choose a country';setPhoto('savannah-tree','Acacia tree on the African savannah at sunset');
    $('discoverIntro').textContent=worldIntro;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;$('discoverAttractions').hidden=true;$('discoverKenya').hidden=false;$('discoverBack').hidden=true};
   updateSpinButton();animate(clon,clat,1)
  }

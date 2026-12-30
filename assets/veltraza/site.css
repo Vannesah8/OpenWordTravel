@@ -389,3 +389,29 @@ html{scroll-padding-top:26px}
 #discoverBack:hover{background:#b59b6322;border-color:#e3c788}
 .discover-credit a{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:620px){#globeReset{min-height:36px;font-size:10px;padding:8px 10px}#discoverBack{margin-top:13px}}
+
+/* Release polish: brand typography, concise headings and touch-friendly filtering. */
+.hero h1 .hero-accent{display:block;font-style:normal;font-weight:400;color:var(--lagoon)}
+.journey-region{display:none}
+.discover-photo-content span:empty{display:none}
+.package-footer button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+#globeReset,#globeSpin{min-height:44px}
+.discover-book{min-height:44px}
+@media(max-width:820px){
+ .journey-region{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;font-size:12px;font-weight:650;color:#c4d4d9;margin:0 0 15px;padding-bottom:13px;border-bottom:1px solid #ffffff24}
+ .journey-region select{min-width:0;flex:1;max-width:260px;min-height:44px;border:1px solid #ffffff3d;border-radius:0;background:#0a2032;color:#f8f4ea;color-scheme:dark;font:inherit;padding:9px 11px;cursor:pointer}
+ .journey-region select:focus-visible{outline:2px solid var(--lagoon);outline-offset:2px}
+ #pills{display:none}
+}
+@media(max-width:620px){
+ .discover-attraction{min-height:44px}
+ .discover-attractions{max-height:176px}
+ .discover-credit{font-size:8px}
+ #globeReset,#globeSpin{min-height:44px}
+ .package-footer button{min-height:44px}
+ .discover-country-select select{min-height:44px}
+}
+@media(max-width:360px){
+ .hero h1{font-size:clamp(34px,10.9vw,40px)}
+ .journey-region select{max-width:210px}
+}
