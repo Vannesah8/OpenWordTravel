@@ -73,3 +73,17 @@ async function fxLoad(){fxResult.textContent='Retrieving reference exchange rate
 [fxAmount,fxFrom,fxTo].forEach(el=>el.addEventListener('input',()=>{fxResult.classList.remove('fx-error');fxConvert()}));document.getElementById('fxRetry').addEventListener('click',fxLoad);fxLoad();
 
 
+
+
+// Compact, accessible controls preserve every feature without forcing it into the initial scroll.
+const journeyDisclosure=document.getElementById('journeySearch');
+const narrowScreen=window.matchMedia('(max-width: 820px)');
+function syncJourneyDisclosure(){if(journeyDisclosure)journeyDisclosure.open=!narrowScreen.matches;}
+syncJourneyDisclosure();
+narrowScreen.addEventListener('change',syncJourneyDisclosure);
+document.getElementById('quickSearch').addEventListener('submit',()=>{if(narrowScreen.matches)journeyDisclosure.open=false;});
+const currencyDisclosure=document.getElementById('currencyDetails');
+function openCurrency(){if(currencyDisclosure)currencyDisclosure.open=true;}
+document.querySelectorAll('a[href="#currency"]').forEach(a=>a.addEventListener('click',openCurrency));
+if(window.location.hash==='#currency')openCurrency();
+window.addEventListener('hashchange',()=>{if(window.location.hash==='#currency')openCurrency();});
