@@ -348,3 +348,12 @@ html{scroll-padding-top:26px}
 .discover-regional{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mask-image:radial-gradient(ellipse,#000 53%,#000c 76%,transparent 100%)}
 .discover-marker.no-label:not(:hover):not(:focus-visible) span{display:none}
 .discover-marker:not(.active).no-label::before{width:8px;height:8px;background:#e1c38c;box-shadow:0 0 0 1px #edc97d,0 0 6px #f9dca25a}
+
+.globe-controls{display:flex;gap:7px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+#globeSpin{color:#e0cda5;border:1px solid #e0cda54a;background:#081b2a80;padding:7px 12px;font-size:10px;font-weight:600}
+#globeSpin:hover{background:#204457}
+#globeSpin[aria-pressed=true]{color:#f1d49b;border-color:#f1d49b67}
+.discover-map{background:radial-gradient(ellipse at 52% 45%,#163347 0,#091e31 51%,#061a2b 100%)}
+.discover-marker::before{border-color:#0c273b}
+.discover-marker span{text-shadow:0 1px 4px #000,0 0 8px #001217,0 0 4px #001217}
+@media(max-width:620px){.globe-controls{gap:5px}#globeSpin,#globeReset{padding:6px 8px;font-size:9px}.discover-toolbar strong{font-size:21px}}

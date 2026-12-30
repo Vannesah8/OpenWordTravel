@@ -5,7 +5,7 @@
 
 <meta name="description" content="Tailor-made African safaris, beach escapes and journeys around the world, planned from Kenya.">
 <title>VELTRAZA TOURS | Luxury Safaris &amp; Worldwide Journeys</title>
-<link rel="stylesheet" href="/assets/veltraza/site.css?v=20261230-globe1"><link rel="preload" href="/assets/veltraza/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/assets/veltraza/photos/safari-sunset.webp">
+<link rel="stylesheet" href="/assets/veltraza/site.css?v=20261230-globe2"><link rel="preload" href="/assets/veltraza/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/assets/veltraza/photos/safari-sunset.webp">
 <link rel="canonical" href="https://openworldtravel.tours/"/>
 <meta name="robots" content="index, follow"/>
 <meta name="theme-color" content="#071d35"/>
@@ -45,7 +45,7 @@
  <div class="discover-map">
    <div class="discover-toolbar">
     <div><span class="discover-eyebrow">Explore destinations</span><strong id="discoverCountryLabel">The world</strong></div>
-    <button type="button" id="globeReset">World view</button>
+    <div class="globe-controls"><button type="button" id="globeSpin" aria-pressed="false">Pause rotation</button><button type="button" id="globeReset">World view</button></div>
    </div>
    <div class="discover-sphere" id="discoverSphere">
      <canvas id="discoverCanvas" aria-label="Interactive globe; rotate by dragging, select a country by clicking or use the country selector"></canvas>
@@ -54,7 +54,7 @@
    <div class="discover-tools">
      <div class="discover-instruction"><span></span><span id="discoverHint">Drag to rotate · Tap a country</span></div>
      <label class="discover-country-select">Country <select id="discoverCountrySelect"><option value="">Choose country</option></select></label>
-     <div class="discover-credit">Geography: Natural Earth</div>
+     <div class="discover-credit">Satellite: Blue Marble &middot; Borders: Natural Earth</div>
    </div>
  </div>
  <div class="discover-panel" id="discoverPanel">
@@ -113,7 +113,7 @@
  <details class="credits"><summary>Photography credits</summary><p>Existing travel photography from Unsplash. Supplementary images from Wikimedia Commons, compressed and displayed with responsive cropping:</p><ul><li><a href="https://commons.wikimedia.org/wiki/File:Diani_beach.JPG" target="_blank" rel="noopener">Diani Beach</a> — FredD, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:31_gorilla.jpg" target="_blank" rel="noopener">Mountain gorilla</a> — Brwynog, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Matterhorn_Riffelsee_Spiegelung.jpg" target="_blank" rel="noopener">Matterhorn</a> — Robertuswiki, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Barcelona,_Sagrada_Familia-PM_19005.jpg" target="_blank" rel="noopener">Sagrada Família</a> — PMRMaeyaert, <a href="https://creativecommons.org/licenses/by-sa/3.0/es/" target="_blank" rel="noopener">CC BY-SA 3.0/es</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Amboseli_Park_-_Kilimanjaro_elephant.jpg" target="_blank" rel="noopener">Amboseli</a> — Lafleursauvage, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li><li><a href="https://commons.wikimedia.org/wiki/File:Lion_Kruger_National_Park.jpg" target="_blank" rel="noopener">Kruger lion</a> — Chris Eason, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</li></ul></details>
 </div></footer>
 <div aria-labelledby="modalTitle" aria-modal="true" class="modal-overlay" id="bookingModal" role="dialog"><div class="modal"><button aria-label="Close enquiry form" class="close" id="closeModal">×</button><h2 id="modalTitle">Plan your journey</h2><p>Share a few details and prepare a personalised travel enquiry. Sending an enquiry does not confirm a reservation.</p><div aria-live="polite" class="success" id="success" role="status"></div><form id="bookingForm"><p class="notice">We use your details to respond to your travel enquiry. Read our <a style="text-decoration:underline" href="/privacy.html" >Privacy Policy</a> and <a style="text-decoration:underline" href="/booking-terms.html" >Booking Terms</a> before continuing. Do not enter passport, payment or sensitive personal details.</p><div class="form-grid"><div class="field full"><label for="bookPackage">Selected experience</label><select id="bookPackage" required=""></select></div><div class="field"><label for="bookName">Full name *</label><input id="bookName" maxlength="100" placeholder="Your full name" required=""/></div><div class="field"><label for="bookEmail">Email address *</label><input id="bookEmail" placeholder="name@example.com" required="" type="email"/></div><div class="field"><label for="bookCountry">Country of residence</label><input id="bookCountry" placeholder="e.g. United Kingdom"/></div><div class="field"><label for="bookDate">Preferred start date</label><input id="bookDate" type="date"/></div><div class="field"><label for="bookPeople">Number of travellers *</label><input id="bookPeople" max="30" min="1" required="" type="number" value="2"/></div><div class="field full"><label for="bookNotes">Your dream journey</label><textarea id="bookNotes" placeholder="Tell us about your interests, preferred accommodation, room sharing, residency (for safari rates), or any special occasion..."></textarea></div></div><p class="notice">You can submit your enquiry online when available, or send it using your email application. No booking is confirmed by this form.</p><button class="btn" type="submit">Review enquiry</button></form></div></div>
-<script src="/assets/veltraza/app.js?v=20261230-globe1" defer></script><script src="/assets/veltraza/world-geography.js?v=20261230-globe1" defer></script><script src="/assets/veltraza/discover.js?v=20261230-globe1" defer></script>
+<script src="/assets/veltraza/app.js?v=20261230-globe2" defer></script><script src="/assets/veltraza/world-geography.js?v=20261230-globe2" defer></script><script src="/assets/veltraza/discover.js?v=20261230-globe2" defer></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});}</script></body></html>
 
 
