@@ -118,30 +118,55 @@
  }
  // The globe is rendered as a lit 3D sphere. The fragment shader casts each pixel into sphere space,
  // rotates the surface by longitude/latitude, and samples a locally generated geographic texture.
- let gl=null,program=null,uniforms=null,glTex=null,ctx2=null;
+ let gl=null,program=null,uniforms=null,glTex=null,cloudTex=null,ctx2=null,cloudReady=false,cloudShift=0;
  try{
   gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
   if(gl){
    const shader=(type,source)=>{let s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
    const vs=shader(gl.VERTEX_SHADER,'attribute vec2 a_pos;void main(){gl_Position=vec4(a_pos,0.,1.);}');
    const fs=shader(gl.FRAGMENT_SHADER,`precision highp float;
-    uniform vec2 u_size;uniform vec2 u_center;uniform float u_zoom;uniform sampler2D u_map;
+    uniform vec2 u_size;uniform vec2 u_center;uniform float u_zoom;uniform sampler2D u_map;uniform sampler2D u_clouds;uniform float u_cloudReady;uniform float u_cloudShift;
     const float PI=3.14159265359;void main(){
     vec2 pos=(gl_FragCoord.xy-u_size*.5)/(min(u_size.x,u_size.y)*.447*u_zoom);float r=length(pos);
-    if(r>1.){float halo=exp(-max(0.,r-1.)*38.)*.27;gl_FragColor=vec4(.24,.59,.94,halo);return;}
+    if(r>1.){
+      float sunlight=.45+.55*clamp(dot(normalize(pos),normalize(vec2(-.56,.66))),0.,1.);
+      float halo=(exp(-(r-1.)*48.)*.55+exp(-(r-1.)*14.)*.14)*sunlight;
+      gl_FragColor=vec4(.23,.55,1.,halo);return;
+    }
     float z=sqrt(max(0.,1.-dot(pos,pos)));float a=u_center.y;
     float latitude=asin(clamp(pos.y*cos(a)+z*sin(a),-1.,1.));
     float longitude=atan(pos.x,z*cos(a)-pos.y*sin(a))+u_center.x;
     vec2 uv=vec2(fract(longitude/(2.*PI)+.5),.5-latitude/PI);
     vec3 col=texture2D(u_map,uv).rgb;
-    float light=.54+.52*clamp(dot(vec3(pos,z),normalize(vec3(-.52,.65,.86))),0.,1.);
-    vec3 c=col*light;
-    float rim=pow(1.-z,3.0);c=mix(c,vec3(.20,.48,.85),rim*.66);
+    vec3 normal=vec3(pos,z);
+    const vec3 sun=vec3(-.60,.46,.654);
+    float day=max(0.,dot(normal,sun));
+    float light=mix(.38,1.12,smoothstep(0.,.88,day));
+    // Fade the independent cloud layer during close-up exploration.
+    // The alpha mask is derived from the webgl-earth cloud texture.
+    float cloud=0.;
+    if(u_cloudReady>.5&&u_zoom<2.7){
+      vec2 cloudUV=vec2(fract(uv.x+u_cloudShift+pos.x*.003),clamp(uv.y+pos.y*.004,0.,1.));
+      cloud=texture2D(u_clouds,cloudUV).r*(1.-smoothstep(1.25,2.7,u_zoom))*.87;
+    }
+    // Soft ocean reflection and blue atmospheric scattering.
+    float ocean=smoothstep(.025,.13,col.b-col.r)*smoothstep(.02,.10,col.b-col.g);
+    float glint=max(0.,dot(normal,normalize(sun+vec3(0.,0.,1.))));
+    glint*=glint;glint*=glint;glint*=glint;glint*=glint;
+    vec3 c=col*light+vec3(.18,.26,.34)*glint*ocean;
+    c=mix(c,vec3(.87,.93,.99)*(.47+.56*day),cloud);
+    float rim=1.-z;rim=rim*rim*rim;
+    c=mix(c,vec3(.15,.43,.86),rim*(.53+.19*day));
     float edge=1.-smoothstep(.994,1.,r);gl_FragColor=vec4(c,edge);
    }`);
    program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
    gl.useProgram(program);let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let a=gl.getAttribLocation(program,'a_pos');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-   uniforms={size:gl.getUniformLocation(program,'u_size'),center:gl.getUniformLocation(program,'u_center'),zoom:gl.getUniformLocation(program,'u_zoom')};glTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,glTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   uniforms={size:gl.getUniformLocation(program,'u_size'),center:gl.getUniformLocation(program,'u_center'),zoom:gl.getUniformLocation(program,'u_zoom'),cloudReady:gl.getUniformLocation(program,'u_cloudReady'),cloudShift:gl.getUniformLocation(program,'u_cloudShift')};gl.uniform1i(gl.getUniformLocation(program,'u_map'),0);gl.uniform1i(gl.getUniformLocation(program,'u_clouds'),1);gl.activeTexture(gl.TEXTURE0);glTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,glTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   cloudTex=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,cloudTex);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+   gl.activeTexture(gl.TEXTURE0);
   }
  }catch(e){console.warn('Globe GPU unavailable',e.message);gl=null}
  if(!gl){
@@ -152,7 +177,7 @@
  const textureWidth=gl&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096?4096:2048;tex.width=textureWidth;tex.height=textureWidth/2;
  const regional=document.createElement('canvas');regional.className='discover-regional';regional.setAttribute('aria-hidden','true');surface.after(regional);const rctx=regional.getContext('2d');
  let texPixels;
- function refreshTexture(){if(gl){gl.bindTexture(gl.TEXTURE_2D,glTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex)}else texPixels=tctx.getImageData(0,0,tex.width,tex.height).data}
+ function refreshTexture(){if(gl){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,glTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex)}else texPixels=tctx.getImageData(0,0,tex.width,tex.height).data}
  function radius(){return Math.min(W,H)*.447*zoom}
  function project(lon,lat){let a=clat*rad,x=(lon-clon)*rad,y=lat*rad,s=Math.sin(y),c=Math.cos(y);let z=Math.sin(a)*s+Math.cos(a)*c*Math.cos(x);let R=radius();return {x:W/2+R*c*Math.sin(x),y:H/2-R*(Math.cos(a)*s-Math.sin(a)*c*Math.cos(x)),z}}
  function inverse(x,y){let R=radius(),xx=(x-W/2)/R,yy=(H/2-y)/R,rr=xx*xx+yy*yy;if(rr>1)return null;let z=Math.sqrt(1-rr),a=clat*rad,lat=Math.asin(Math.max(-1,Math.min(1,yy*Math.cos(a)+z*Math.sin(a))));let lon=Math.atan2(xx,z*Math.cos(a)-yy*Math.sin(a))/rad+clon;return [((lon+540)%360)-180,lat/rad]}
@@ -183,7 +208,7 @@
  }
  function draw(forceMarkers=false){
   if(!W||!H)return;
-  if(gl){gl.viewport(0,0,surface.width,surface.height);gl.uniform2f(uniforms.size,surface.width,surface.height);gl.uniform2f(uniforms.center,clon*rad,clat*rad);gl.uniform1f(uniforms.zoom,zoom);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}else drawFallback();
+  if(gl){gl.viewport(0,0,surface.width,surface.height);gl.uniform2f(uniforms.size,surface.width,surface.height);gl.uniform2f(uniforms.center,clon*rad,clat*rad);gl.uniform1f(uniforms.zoom,zoom);gl.uniform1f(uniforms.cloudReady,cloudReady?1:0);gl.uniform1f(uniforms.cloudShift,cloudShift);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}else drawFallback();
   drawRegional();
   if(!transitioning&&(forceMarkers||performance.now()-markerFrame>=28)){markerFrame=performance.now();updateMarkers()}
  }
@@ -197,8 +222,8 @@
  function contains(lon,lat,ring){let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){let [x,y]=ring[i],[u,v]=ring[j];if((y>lat)!=(v>lat)&&lon<(u-x)*(lat-y)/(v-y)+x)hit=!hit}return hit}
  function findCountry(lon,lat){return countries.find(c=>c.p.some(poly=>contains(lon,lat,poly[0])&&!poly.slice(1).some(r=>contains(lon,lat,r))))}
  function interruptIdle(delay=2500){idleUntil=performance.now()+delay;lastSpin=0}
- function updateSpinButton(){spinButton.hidden=!!selectedCountry;spinButton.textContent=userPaused||(motionPreference.matches&&!explicitMotion)?'Resume rotation':'Pause rotation';spinButton.setAttribute('aria-pressed',String(userPaused||(motionPreference.matches&&!explicitMotion)))}
- let explicitMotion=false,pendingPanel=null;
+ function updateSpinButton(){spinButton.hidden=!!selectedCountry;$('globeReset').hidden=!selectedCountry;spinButton.textContent=userPaused||(motionPreference.matches&&!explicitMotion)?'Resume rotation':'Pause rotation';spinButton.setAttribute('aria-pressed',String(userPaused||(motionPreference.matches&&!explicitMotion)))}
+ let explicitMotion=false,pendingPanel=null,returningToWorld=false;
  const panel=$('discoverPanel');
  function rotationAllowed(t){return sceneVisible&&!document.hidden&&!selectedCountry&&!drag&&!transitioning&&!userPaused&&(!motionPreference.matches||explicitMotion)&&!markers.matches(':focus-within')&&t>=idleUntil}
  function spin(t){
@@ -207,7 +232,7 @@
   if(rotationAllowed(t)){
    if(!lastSpin){lastSpin=t;root.dataset.rotation='moving'}
    let dt=t-lastSpin;
-   if(dt>=(gl?31:85)){clon=((clon+Math.min(dt,110)*.0036+540)%360)-180;lastSpin=t;draw()}
+   if(dt>=(gl?31:85)){clon=((clon+Math.min(dt,110)*.0036+540)%360)-180;cloudShift=(cloudShift+Math.min(dt,110)*.00000075)%1;lastSpin=t;draw()}
   }else{lastSpin=0;root.dataset.rotation='paused'}
   spinRaf=requestAnimationFrame(spin);
  }
@@ -217,7 +242,8 @@
  function finishFlight(){
   transitioning=false;root.dataset.flight='idle';lastRegionKey='';
   if(pendingPanel){const update=pendingPanel;pendingPanel=null;update()}
-  rebuildMarkers();markers.classList.remove('is-flying');panel.classList.remove('is-flying');panel.inert=false;panel.removeAttribute('aria-busy');draw(true)
+  rebuildMarkers();markers.classList.remove('is-flying');panel.classList.remove('is-flying');panel.inert=false;panel.removeAttribute('aria-busy');draw(true);
+  if(returningToWorld&&!selectedCountry){returningToWorld=false;spinButton.focus({preventScroll:true});interruptIdle(500);scheduleSpin()}
  }
  const smoothstep=x=>{const q=Math.max(0,Math.min(1,x));return q*q*(3-2*q)};
  function animate(lon,lat,z){
@@ -260,16 +286,17 @@
  function setPhoto(file,alt){let img=$('discoverPhoto');img.parentElement.classList.toggle('is-placeholder',!file);if(file){img.src='/assets/veltraza/photos/'+file+'.webp';img.alt=alt;img.hidden=false}else{img.hidden=true}}
  function listPlaces(places){let list=$('discoverAttractions'),scroll=list.dataset.country===selectedCountry?list.scrollTop:0;list.dataset.country=selectedCountry||'';list.replaceChildren();places.forEach((p,i)=>{let btn=document.createElement('button');btn.type='button';btn.className='discover-attraction';btn.setAttribute('aria-pressed',String(i===selectedPlace));let name=document.createElement('span'),rate=document.createElement('span');name.className='attraction-name';rate.className='attraction-rate';name.textContent=p[0];let pack=packageById[p[3]];rate.textContent=pack?priceText(pack):'Request quote';btn.append(name,rate);btn.addEventListener('click',()=>choosePlace(i));list.append(btn)});list.hidden=!places.length;list.scrollTop=scroll}
  function reset(){
-  selectedCountry=null;selectedPlace=-1;countrySelect.value='';$('discoverCountryLabel').textContent='The world';$('discoverHint').textContent='Drag to rotate · Tap a country';
+  if(!selectedCountry&&!transitioning)return;
+  returningToWorld=true;userPaused=false;selectedCountry=null;selectedPlace=-1;countrySelect.value='';$('discoverCountryLabel').textContent='The world';$('discoverHint').textContent='Drag to rotate · Tap a country';
   pendingPanel=()=>{$('discoverOverline').textContent='Start exploring';$('discoverTitle').textContent='One world. Countless experiences.';setPhoto('savannah-giraffe','African savannah at sunset');
-   $('discoverIntro').textContent=worldIntro;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;$('discoverAttractions').hidden=true;$('discoverKenya').hidden=false};
-  updateSpinButton();animate(35,8,1)
+   $('discoverIntro').textContent=worldIntro;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;$('discoverAttractions').hidden=true;$('discoverKenya').hidden=false;$('discoverBack').hidden=true};
+  updateSpinButton();animate(clon,clat,1)
  }
  function chooseCountry(id){
-  let c=countryById[id];if(!c)return;let data=catalog[id];selectedCountry=id;selectedPlace=-1;countrySelect.value=id;$('discoverCountryLabel').textContent=c.n;
+  let c=countryById[id];if(!c)return;returningToWorld=false;let data=catalog[id];selectedCountry=id;selectedPlace=-1;countrySelect.value=id;$('discoverCountryLabel').textContent=c.n;
   $('discoverHint').textContent=data?'Select a glowing attraction':'Drag to explore nearby countries';
   pendingPanel=()=>{
-   $('discoverKenya').hidden=true;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;
+   $('discoverKenya').hidden=true;$('discoverBack').hidden=false;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;
    $('discoverOverline').textContent=data?(data.places.length+' featured attractions'):'Explore destinations';
    $('discoverTitle').textContent=c.n;setPhoto(data?.photo,'Travel inspiration for '+c.n);
    $('discoverIntro').textContent=data?'Choose an attraction to see its available package and starting rate.':'We have not published attraction rates for this country yet. Ask us about a tailor-made journey.';
@@ -295,11 +322,25 @@
  root.addEventListener('focusout',()=>interruptIdle(1200));
  new IntersectionObserver(entries=>{sceneVisible=entries[0].isIntersecting;lastSpin=0;if(sceneVisible)scheduleSpin();else{cancelAnimationFrame(spinRaf);spinRaf=0;root.dataset.rotation='paused'}},{threshold:.12}).observe($('discoverSphere'));
  document.addEventListener('visibilitychange',()=>{lastSpin=0;if(document.hidden){cancelAnimationFrame(spinRaf);spinRaf=0;root.dataset.rotation='paused'}else scheduleSpin()});
- $('globeReset').addEventListener('click',reset);$('discoverKenya').addEventListener('click',()=>chooseCountry('KEN'));countrySelect.addEventListener('change',()=>countrySelect.value?chooseCountry(countrySelect.value):reset());
+ $('globeReset').addEventListener('click',reset);
+ $('discoverBack').addEventListener('click',()=>{
+  $('discoverSphere').scrollIntoView({block:'center',behavior:motionPreference.matches?'instant':'smooth'});
+  reset()
+ });$('discoverKenya').addEventListener('click',()=>chooseCountry('KEN'));countrySelect.addEventListener('change',()=>countrySelect.value?chooseCountry(countrySelect.value):reset());
  new ResizeObserver(resize).observe(surface);
  drawTexture();rebuildMarkers();resize();updateSpinButton();
  satellite.onload=()=>{textureReady=true;root.dataset.texture='satellite';drawTexture();draw()};
  satellite.onerror=()=>{root.dataset.texture='boundary-fallback'};
  satellite.src='/assets/veltraza/earth-satellite.webp';
+ if(gl){
+  const cloudImage=new Image();cloudImage.decoding='async';root.dataset.clouds='loading';
+  cloudImage.onload=()=>{
+   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,cloudTex);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cloudImage);
+   gl.activeTexture(gl.TEXTURE0);cloudReady=true;root.dataset.clouds='ready';requestDraw()
+  };
+  cloudImage.onerror=()=>{root.dataset.clouds='unavailable'};
+  cloudImage.src='/assets/veltraza/earth-clouds.webp';
+ }else root.dataset.clouds='fallback';
  root.dataset.renderMode=gl?'webgl-3d':'cpu-3d';
 })();

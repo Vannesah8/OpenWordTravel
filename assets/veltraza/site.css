@@ -370,3 +370,22 @@ html{scroll-padding-top:26px}
 
 .discover-panel{transition:opacity .18s ease}
 .discover-panel.is-flying{opacity:.58;pointer-events:none}
+
+/* Deep-space composition, with a stationary star field and an independently lit Earth. */
+.discover-map{background:radial-gradient(ellipse at 44% 43%,#152b46 0,#081b30 40%,#061321 72%,#050e1b 100%)}
+.discover-map::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.45;background:
+ radial-gradient(circle at 8% 27%,#dfefff 0 1px,transparent 1.6px),
+ radial-gradient(circle at 18% 69%,#bcd4ed 0 .75px,transparent 1.5px),
+ radial-gradient(circle at 26% 18%,#c9dfff 0 .8px,transparent 1.6px),
+ radial-gradient(circle at 76% 15%,#afcde6 0 .8px,transparent 1.7px),
+ radial-gradient(circle at 91% 30%,#d8e9ff 0 1px,transparent 1.6px),
+ radial-gradient(circle at 86% 67%,#b0ceee 0 .7px,transparent 1.5px),
+ radial-gradient(circle at 94% 82%,#d6e5ff 0 .7px,transparent 1.5px),
+ radial-gradient(circle at 6% 83%,#9ebadf 0 .75px,transparent 1.5px),
+ radial-gradient(circle at 65% 86%,#b8d2ed 0 .8px,transparent 1.5px)}
+#globeReset{min-height:38px;background:#e5c78d;color:#071d35;border-color:#e5c78d;font-size:11px;white-space:nowrap}
+#globeReset:hover{background:#f6dda8;color:#071d35}
+#discoverBack{display:block;width:100%;min-height:44px;margin-top:16px;padding:11px 16px;color:#f0d49c;border:1px solid #c5a97280;background:transparent;font-weight:650;font-size:12px;text-align:center}
+#discoverBack:hover{background:#b59b6322;border-color:#e3c788}
+.discover-credit a{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:620px){#globeReset{min-height:36px;font-size:10px;padding:8px 10px}#discoverBack{margin-top:13px}}
