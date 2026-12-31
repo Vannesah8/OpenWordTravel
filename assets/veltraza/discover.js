@@ -329,15 +329,89 @@
  });$('discoverKenya').addEventListener('click',()=>chooseCountry('KEN'));countrySelect.addEventListener('change',()=>countrySelect.value?chooseCountry(countrySelect.value):reset());
  new ResizeObserver(resize).observe(surface);
  drawTexture();rebuildMarkers();resize();updateSpinButton();
- satellite.onload=()=>{textureReady=true;root.dataset.texture='satellite';drawTexture();draw()};
+ const cloudImage=new Image();
+
+ // Small desktop shortcut. Precompute the sphere projection once, then rotate
+ // the texture by shifting longitude. No second WebGL context or asset requests.
+ const dock=$('cornerGlobe'),desktop=matchMedia('(min-width:1024px)');
+ const booking=$('bookingModal'),sphere=$('discoverSphere');
+ let explorerInView=false,dockFrame=0,dockLast=0,dockLongitude=35,paintDock;
+ function prepareDock(){
+  const globe=dock.querySelector('canvas'),ctx=globe.getContext('2d');
+  const atlas=document.createElement('canvas'),w=1024,h=w/2;
+  atlas.width=w;atlas.height=h;
+  const map=atlas.getContext('2d');
+  map.drawImage(tex,0,0,w,h);
+  if(cloudReady){
+   map.globalCompositeOperation='screen';map.globalAlpha=.65;
+   map.drawImage(cloudImage,0,0,w,h);
+  }
+  const pixels=map.getImageData(0,0,w,h).data,size=globe.width;
+  const frame=ctx.createImageData(size,size),out=frame.data;
+  const indices=new Int32Array(size*size),lights=new Float32Array(indices.length);
+  const latitude=9*rad,cos=Math.cos(latitude),sin=Math.sin(latitude);
+  for(let i=0;i<indices.length;i++){
+   const x=((i%size)+.5)*2/size-1,y=1-(Math.floor(i/size)+.5)*2/size;
+   if(x*x+y*y>1)continue;
+   const z=Math.sqrt(1-x*x-y*y);
+   const u=Math.atan2(x,z*cos-y*sin)/TAU+.5,v=.5-Math.asin(y*cos+z*sin)/PI;
+   indices[i]=Math.min(h-1,Math.floor(v*h))*w+Math.floor(u*w);
+   lights[i]=.39+.78*Math.max(0,-.54*x+.46*y+.7*z);
+   out[4*i+3]=255;
+  }
+  return longitude=>{
+   const shift=Math.round(longitude*w/360);
+   for(let i=0;i<indices.length;i++){
+    const light=lights[i];if(!light)continue;
+    const uv=indices[i],j=((uv&~(w-1))+((uv+shift)&(w-1)))*4;
+    out[4*i]=pixels[j]*light;out[4*i+1]=pixels[j+1]*light;out[4*i+2]=pixels[j+2]*light;
+   }
+   ctx.putImageData(frame,0,0);
+  };
+ }
+ function rotateDock(time){
+  if(!dockLast)dockLast=time;
+  const dt=time-dockLast;
+  if(dt>=48){
+   dockLongitude=(dockLongitude+Math.min(dt,125)*.008)%360;
+   paintDock(dockLongitude);dockLast=time;
+  }
+  dockFrame=requestAnimationFrame(rotateDock);
+ }
+ function syncDock(){
+  cancelAnimationFrame(dockFrame);dockFrame=0;dockLast=0;
+  dock.hidden=!desktop.matches||explorerInView||booking.classList.contains('open');
+  if(dock.hidden||document.hidden)return;
+  if(!paintDock)paintDock=prepareDock();
+  paintDock(dockLongitude);
+  if(!userPaused&&(!motionPreference.matches||explicitMotion)&&!dock.matches(':hover,:focus')){
+   dockFrame=requestAnimationFrame(rotateDock);
+  }
+ }
+ dock.addEventListener('click',()=>{
+  countrySelect.focus({preventScroll:true});
+  root.scrollIntoView({block:'center',behavior:motionPreference.matches?'instant':'smooth'});
+ });
+ for(const event of ['pointerenter','pointerleave','focus','blur'])dock.addEventListener(event,syncDock);
+ desktop.addEventListener('change',syncDock);
+ motionPreference.addEventListener('change',syncDock);
+ spinButton.addEventListener('click',syncDock);
+ document.addEventListener('visibilitychange',syncDock);
+ new MutationObserver(syncDock).observe(booking,{attributes:true,attributeFilter:['class']});
+ new IntersectionObserver(([entry])=>{
+  explorerInView=entry.intersectionRatio>=.45;
+  syncDock();
+ },{threshold:.45}).observe(sphere);
+
+ satellite.onload=()=>{textureReady=true;root.dataset.texture='satellite';drawTexture();draw();paintDock=null;syncDock()};
  satellite.onerror=()=>{root.dataset.texture='boundary-fallback'};
  satellite.src='/assets/veltraza/earth-satellite.webp';
  if(gl){
-  const cloudImage=new Image();cloudImage.decoding='async';root.dataset.clouds='loading';
+  cloudImage.decoding='async';root.dataset.clouds='loading';
   cloudImage.onload=()=>{
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,cloudTex);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cloudImage);
-   gl.activeTexture(gl.TEXTURE0);cloudReady=true;root.dataset.clouds='ready';requestDraw()
+   gl.activeTexture(gl.TEXTURE0);cloudReady=true;root.dataset.clouds='ready';requestDraw();paintDock=null;syncDock()
   };
   cloudImage.onerror=()=>{root.dataset.clouds='unavailable'};
   cloudImage.src='/assets/veltraza/earth-clouds.webp';
