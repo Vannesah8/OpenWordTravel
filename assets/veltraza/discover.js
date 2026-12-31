@@ -113,7 +113,7 @@
  function drawTexture(){
   tctx.clearRect(0,0,tex.width,tex.height);tctx.fillStyle='#102b40';tctx.fillRect(0,0,tex.width,tex.height);
   if(textureReady)tctx.drawImage(satellite,0,0,tex.width,tex.height);
-  for(const c of countries){tctx.beginPath();c.p.forEach(plotPolygon);if(!textureReady){tctx.fillStyle=catalog[c.id]?'#3d6970':'#2a4e5d';tctx.fill('evenodd')}tctx.lineWidth=textureReady?.95:.9;tctx.strokeStyle=textureReady?'rgba(218,228,222,.30)':'#78959a';tctx.stroke()}
+  for(const c of countries){tctx.beginPath();c.p.forEach(plotPolygon);if(!textureReady){tctx.fillStyle=catalog[c.id]?'#3d6970':'#2a4e5d';tctx.fill('evenodd')}tctx.lineWidth=textureReady?.68:.9;tctx.strokeStyle=textureReady?'rgba(218,228,222,.21)':'#78959a';tctx.stroke()}
   refreshTexture();
  }
  // The globe is rendered as a lit 3D sphere. The fragment shader casts each pixel into sphere space,
@@ -129,9 +129,9 @@
     const float PI=3.14159265359;void main(){
     vec2 pos=(gl_FragCoord.xy-u_size*.5)/(min(u_size.x,u_size.y)*.447*u_zoom);float r=length(pos);
     if(r>1.){
-      float sunlight=.45+.55*clamp(dot(normalize(pos),normalize(vec2(-.56,.66))),0.,1.);
-      float halo=(exp(-(r-1.)*48.)*.55+exp(-(r-1.)*14.)*.14)*sunlight;
-      gl_FragColor=vec4(.23,.55,1.,halo);return;
+      float sunlight=.20+.80*clamp(dot(normalize(pos),normalize(vec2(-.67,.39))),0.,1.);
+      float halo=(exp(-(r-1.)*85.)*.64+exp(-(r-1.)*27.)*.13)*sunlight;
+      gl_FragColor=vec4(.30,.56,.91,halo);return;
     }
     float z=sqrt(max(0.,1.-dot(pos,pos)));float a=u_center.y;
     float latitude=asin(clamp(pos.y*cos(a)+z*sin(a),-1.,1.));
@@ -139,24 +139,30 @@
     vec2 uv=vec2(fract(longitude/(2.*PI)+.5),.5-latitude/PI);
     vec3 col=texture2D(u_map,uv).rgb;
     vec3 normal=vec3(pos,z);
-    const vec3 sun=vec3(-.60,.46,.654);
-    float day=max(0.,dot(normal,sun));
-    float light=mix(.38,1.12,smoothstep(0.,.88,day));
+    const vec3 sun=vec3(-.67,.39,.632);
+    float solar=dot(normal,sun);
+    float day=max(0.,solar);
+    float light=mix(.32,1.13,smoothstep(-.09,.80,solar));
+    light=mix(light,max(light,.72),smoothstep(1.25,2.7,u_zoom));
     // Fade the independent cloud layer during close-up exploration.
     // The alpha mask is derived from the webgl-earth cloud texture.
-    float cloud=0.;
+    float cloud=0.;float shadow=0.;
     if(u_cloudReady>.5&&u_zoom<2.7){
       vec2 cloudUV=vec2(fract(uv.x+u_cloudShift+pos.x*.003),clamp(uv.y+pos.y*.004,0.,1.));
-      cloud=texture2D(u_clouds,cloudUV).r*(1.-smoothstep(1.25,2.7,u_zoom))*.87;
+      float fade=1.-smoothstep(1.25,2.7,u_zoom);
+      cloud=smoothstep(.035,.98,texture2D(u_clouds,cloudUV).r)*fade*.82;
+      shadow=texture2D(u_clouds,vec2(fract(cloudUV.x+.004),clamp(cloudUV.y-.003,0.,1.))).r*fade*(.10+.07*day);
     }
     // Soft ocean reflection and blue atmospheric scattering.
     float ocean=smoothstep(.025,.13,col.b-col.r)*smoothstep(.02,.10,col.b-col.g);
     float glint=max(0.,dot(normal,normalize(sun+vec3(0.,0.,1.))));
     glint*=glint;glint*=glint;glint*=glint;glint*=glint;
-    vec3 c=col*light+vec3(.18,.26,.34)*glint*ocean;
-    c=mix(c,vec3(.87,.93,.99)*(.47+.56*day),cloud);
+    vec3 daylight=mix(vec3(.86,.93,1.),vec3(1.025,1.,.97),day);
+    vec3 c=col*light*daylight*(1.-shadow)+vec3(.16,.22,.26)*glint*ocean*day;
+    c=mix(c,vec3(.89,.93,.97)*(.37+.67*day),cloud);
     float rim=1.-z;rim=rim*rim*rim;
-    c=mix(c,vec3(.15,.43,.86),rim*(.53+.19*day));
+    vec3 air=mix(vec3(.09,.19,.34),vec3(.32,.56,.91),smoothstep(0.,.75,day));
+    c=mix(c,air,rim*(.30+.40*day));
     float edge=1.-smoothstep(.994,1.,r);gl_FragColor=vec4(c,edge);
    }`);
    program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -183,7 +189,7 @@
  function inverse(x,y){let R=radius(),xx=(x-W/2)/R,yy=(H/2-y)/R,rr=xx*xx+yy*yy;if(rr>1)return null;let z=Math.sqrt(1-rr),a=clat*rad,lat=Math.asin(Math.max(-1,Math.min(1,yy*Math.cos(a)+z*Math.sin(a))));let lon=Math.atan2(xx,z*Math.cos(a)-yy*Math.sin(a))/rad+clon;return [((lon+540)%360)-180,lat/rad]}
  function drawFallback(){
   if(!texPixels||!W)return;const size=surface.width, h=surface.height, data=ctx2.createImageData(size,h),out=data.data,R=Math.min(size,h)*.447*zoom,ca=Math.cos(clat*rad),sa=Math.sin(clat*rad),delta=clon*rad;
-  for(let y=0;y<h;y++){let py=(h*.5-y)/R;for(let x=0;x<size;x++){let px=(x-size*.5)/R,rr=px*px+py*py;if(rr>1)continue;let z=Math.sqrt(1-rr),lat=Math.asin(Math.max(-1,Math.min(1,py*ca+z*sa))),lon=Math.atan2(px,z*ca-py*sa)+delta,tu=(((lon/TAU+.5)%1+1)%1*tex.width)|0,tv=Math.max(0,Math.min(tex.height-1,((.5-lat/PI)*tex.height)|0)),i=(tv*tex.width+tu)*4,j=(y*size+x)*4;let light=.54+.52*Math.max(0,(-.38*px+.55*py+.74*z));out[j]=texPixels[i]*light;out[j+1]=texPixels[i+1]*light;out[j+2]=texPixels[i+2]*light;out[j+3]=255}}
+  for(let y=0;y<h;y++){let py=(h*.5-y)/R;for(let x=0;x<size;x++){let px=(x-size*.5)/R,rr=px*px+py*py;if(rr>1)continue;let z=Math.sqrt(1-rr),lat=Math.asin(Math.max(-1,Math.min(1,py*ca+z*sa))),lon=Math.atan2(px,z*ca-py*sa)+delta,tu=(((lon/TAU+.5)%1+1)%1*tex.width)|0,tv=Math.max(0,Math.min(tex.height-1,((.5-lat/PI)*tex.height)|0)),i=(tv*tex.width+tu)*4,j=(y*size+x)*4;let solar=Math.max(0,Math.min(1,(-.67*px+.39*py+.632*z+.09)/.89));let light=.32+.81*solar*solar*(3-2*solar);if(zoom>1.9)light=Math.max(light,.65);out[j]=texPixels[i]*light;out[j+1]=texPixels[i+1]*light;out[j+2]=texPixels[i+2]*light;out[j+3]=255}}
   ctx2.putImageData(data,0,0)
  }
  let lastRegionKey='',pendingDraw=0,markerFrame=0;
@@ -343,12 +349,12 @@
   const map=atlas.getContext('2d');
   map.drawImage(tex,0,0,w,h);
   if(cloudReady){
-   map.globalCompositeOperation='screen';map.globalAlpha=.65;
+   map.globalCompositeOperation='screen';map.globalAlpha=.72;
    map.drawImage(cloudImage,0,0,w,h);
   }
   const pixels=map.getImageData(0,0,w,h).data,size=globe.width;
   const frame=ctx.createImageData(size,size),out=frame.data;
-  const indices=new Int32Array(size*size),lights=new Float32Array(indices.length);
+  const indices=new Int32Array(size*size),lights=new Float32Array(indices.length),rims=new Float32Array(indices.length);
   const latitude=9*rad,cos=Math.cos(latitude),sin=Math.sin(latitude);
   for(let i=0;i<indices.length;i++){
    const x=((i%size)+.5)*2/size-1,y=1-(Math.floor(i/size)+.5)*2/size;
@@ -356,7 +362,9 @@
    const z=Math.sqrt(1-x*x-y*y);
    const u=Math.atan2(x,z*cos-y*sin)/TAU+.5,v=.5-Math.asin(y*cos+z*sin)/PI;
    indices[i]=Math.min(h-1,Math.floor(v*h))*w+Math.floor(u*w);
-   lights[i]=.39+.78*Math.max(0,-.54*x+.46*y+.7*z);
+   const solar=-.67*x+.39*y+.632*z,t=Math.max(0,Math.min(1,(solar+.09)/.89));
+   lights[i]=.32+.81*t*t*(3-2*t);
+   rims[i]=Math.pow(1-z,3)*(.24+.45*Math.max(0,solar));
    out[4*i+3]=255;
   }
   return longitude=>{
@@ -364,7 +372,8 @@
    for(let i=0;i<indices.length;i++){
     const light=lights[i];if(!light)continue;
     const uv=indices[i],j=((uv&~(w-1))+((uv+shift)&(w-1)))*4;
-    out[4*i]=pixels[j]*light;out[4*i+1]=pixels[j+1]*light;out[4*i+2]=pixels[j+2]*light;
+    const rim=rims[i],lit=light*(1-rim);
+    out[4*i]=pixels[j]*lit+rim*55;out[4*i+1]=pixels[j+1]*lit+rim*103;out[4*i+2]=pixels[j+2]*lit+rim*169;
    }
    ctx.putImageData(frame,0,0);
   };
