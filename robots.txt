@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Sitemap: https://openworldtravel.tours/sitemap.xml
+Sitemap: https://www.veltraza.tours/sitemap.xml

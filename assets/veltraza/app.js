@@ -35,34 +35,82 @@ function render(){
  const chosen=packages.filter(p=>(filter==='all'||p.country===filter)&&(document.querySelector('#styleFilter').value==='all'||p.style===document.querySelector('#styleFilter').value));
  const shown=chosen.slice(0,visiblePackages);
  grid.classList.toggle('single',shown.length===1);
- grid.innerHTML=shown.map(p=>`<article class="package"><div class="package-photo"><img loading="lazy" decoding="async" width="1100" height="730" src="${photos[p.id]}" alt="Travel inspiration for ${p.name}"></div><div class="package-body"><span class="trip-meta">${p.country} · ${p.days}</span><h3>${p.name}</h3><p>${p.subtitle}</p><div class="package-footer"><span class="package-price">From $${p.priceUSD.toLocaleString('en-US')}<small>USD per adult sharing</small></span><button data-book="${p.name}">Request quote</button></div></div></article>`).join('');
+ grid.innerHTML=shown.map(p=>`<article class="package"><div class="package-photo"><img loading="lazy" decoding="async" width="1100" height="730" src="${photos[p.id]}" alt="Travel inspiration for ${p.name}"></div><div class="package-body"><span class="trip-meta">${p.country} · ${p.days}</span><h3>${p.name}</h3><p>${p.subtitle}</p><div class="package-footer"><span class="package-price">From $${p.priceUSD.toLocaleString('en-US')}<small>USD per adult sharing</small></span><button data-book="${p.name}">Request booking</button></div></div></article>`).join('');
  document.querySelector('#emptyState').hidden=chosen.length>0;
  document.querySelector('#journeyMore').hidden=chosen.length<=visiblePackages;
  document.querySelector('#journeyCount').textContent=`Showing ${shown.length} of ${chosen.length} journeys`;
  if(regionSelect)regionSelect.value=filter;
  document.querySelectorAll('.pill').forEach(x=>{x.classList.toggle('active',x.dataset.filter===filter);x.setAttribute('aria-pressed',String(x.dataset.filter===filter))});
 }
-function openBook(name){let select=document.querySelector('#bookPackage');select.innerHTML=['Bespoke luxury journey','Private tailor-made safari','Custom worldwide itinerary','General travel enquiry','Honeymoon Packages','Corporate Travel','Cruise Holidays','Airport Transfers',...packages.map(p=>p.name)].map(n=>`<option>${n}</option>`).join('');select.value=[...select.options].some(o=>o.value===name)?name:'Bespoke luxury journey';document.querySelector('#bookNotes').value='';document.querySelector('#success').style.display='none';document.querySelector('#bookingForm').style.display='block';modal.classList.add('open');document.body.style.overflow='hidden';}
-function closeBook(){modal.classList.remove('open');document.body.style.overflow=''}
-document.addEventListener('click',e=>{let dest=e.target.closest('[data-destination]');if(dest){e.preventDefault();openBook('Bespoke luxury journey');document.querySelector('#bookNotes').value='Interested in: '+dest.dataset.destination;return;}let b=e.target.closest('[data-book]');if(b){e.preventDefault();openBook(b.dataset.book)}if(e.target===modal)closeBook();if(e.target.closest('.mobilelinks a')){document.querySelector('.mobilelinks').classList.remove('open');document.querySelector('.menu')?.setAttribute('aria-expanded','false')}});document.querySelector('#closeModal').onclick=closeBook;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook()});
+function openBook(name){
+ let select=document.querySelector('#bookPackage');if(bookingBusy)return;
+ bookingTrigger=document.activeElement;bookingRef=null;
+ bookingForm.reset();
+ select.innerHTML=['Bespoke luxury journey','Private tailor-made safari','Custom worldwide itinerary','General travel enquiry','Honeymoon Packages','Corporate Travel','Cruise Holidays','Airport Transfers',...packages.map(p=>p.name)].map(n=>`<option>${n}</option>`).join('');
+ select.value=[...select.options].some(o=>o.value===name)?name:'Bespoke luxury journey';
+ document.querySelector('#bookingConfirmation').hidden=true;
+ document.querySelector('#bookingIntro').hidden=false;bookingForm.hidden=false;bookingFallback.hidden=true;
+ modal.querySelector('.modal').classList.remove('is-confirmed');modal.setAttribute('aria-labelledby','modalTitle');
+ setBookingStatus();modal.classList.add('open');document.body.style.overflow='hidden';modal.querySelector('.modal').scrollTop=0;select.focus({preventScroll:true});
+ if(demoPreview)setBookingStatus('Preview only. Try the sample confirmation below. No booking emails are sent.');
+ else refreshConfig().then(c=>{if(!c?.enabled&&!bookingBusy&&modal.classList.contains('open')&&!bookingForm.hidden){setBookingStatus('Online booking is temporarily unavailable. You can still prepare a request and send it by email.',true)}});
+}
+function closeBook(){if(bookingBusy)return;modal.classList.remove('open');document.body.style.overflow='';if(bookingTrigger?.isConnected)bookingTrigger.focus({preventScroll:true})}
+document.addEventListener('click',e=>{let dest=e.target.closest('[data-destination]');if(dest){e.preventDefault();openBook('Bespoke luxury journey');document.querySelector('#bookNotes').value='Interested in: '+dest.dataset.destination;return;}let b=e.target.closest('[data-book]');if(b){e.preventDefault();openBook(b.dataset.book)}if(e.target===modal)closeBook();if(e.target.closest('.mobilelinks a')){document.querySelector('.mobilelinks').classList.remove('open');document.querySelector('.menu')?.setAttribute('aria-expanded','false')}});document.querySelector('#closeModal').onclick=closeBook;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();if(e.key==='Tab'&&modal.classList.contains('open')){const focusable=[...modal.querySelectorAll('button:not(:disabled),a[href],input:not([tabindex="-1"]),select,textarea')].filter(el=>el.getClientRects().length);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===document.getElementById('confirmationTitle'))){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 function changeJourneyRegion(value){filter=value;visiblePackages=3;document.querySelector('#destinationFilter').value=filter;render()}
 document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>changeJourneyRegion(b.dataset.filter));
 regionSelect?.addEventListener('change',()=>changeJourneyRegion(regionSelect.value));
 document.querySelector('#quickSearch').onsubmit=e=>{e.preventDefault();let d=document.querySelector('#destinationFilter').value;filter=d;visiblePackages=3;document.querySelectorAll('.pill').forEach(x=>x.classList.toggle('active',x.dataset.filter===filter));render();document.querySelector('#journeys').scrollIntoView({behavior:'smooth'});if(document.querySelector('#whenFilter').value||document.querySelector('#peopleFilter').value!=='2'){openBook('Bespoke luxury journey');let date=document.querySelector('#whenFilter').value;if(date){const dateField=document.querySelector('#bookDate');dateField.value=date+'-01'<dateField.min?dateField.min:date+'-01'};document.querySelector('#bookPeople').value=document.querySelector('#peopleFilter').value}};
-let preparedEnquiry=null;
-function saveEnquiry(){if(!preparedEnquiry)return;const blob=new Blob([preparedEnquiry.body],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`veltraza-enquiry-${preparedEnquiry.ref}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-document.querySelector('#bookingForm').onsubmit=e=>{e.preventDefault();const f=id=>document.querySelector('#'+id).value.trim();const ref='VTZ-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+Math.random().toString(36).slice(2,7).toUpperCase();const lines=['VELTRAZA TOURS — TRAVEL ENQUIRY','Reference: '+ref,'',`Experience: ${f('bookPackage')}`,`Name: ${f('bookName')}`,`Email: ${f('bookEmail')}`,`Country: ${f('bookCountry')}`,`Preferred start date: ${f('bookDate')||'Flexible / to be discussed'}`,`Travellers: ${f('bookPeople')}`,`Notes: ${f('bookNotes')||'None'}`,'','This is a request for a personalised quotation, NOT a confirmed booking. No payment is required.'];const body=lines.join('\n');preparedEnquiry={ref,body};const subject=`Travel enquiry ${ref} — ${f('bookPackage')}`;const mailto='mailto:hello@openworldtravel.tours?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);const success=document.querySelector('#success');success.replaceChildren();const heading=document.createElement('div');heading.className='booking-code';heading.textContent=`Your enquiry reference: ${ref}`;const detail=document.createElement('p');detail.textContent='Your request is ready. Choose “Open email” to review and send it from your email app, or download a copy to share manually. You may also send online when available. An enquiry does not confirm a reservation.';const actions=document.createElement('div');actions.className='booking-actions';const email=document.createElement('a');email.href=mailto;email.textContent='OPEN EMAIL TO SEND';const download=document.createElement('button');download.type='button';download.textContent='DOWNLOAD ENQUIRY';download.onclick=saveEnquiry;actions.append(email,download);const note=document.createElement('p');note.className='statusline';note.textContent='Enquiries are addressed to hello@openworldtravel.tours. Delivery depends on your email application and mailbox availability.';success.append(heading,detail,actions,note);offerOnlineSend(success,ref,f);success.style.display='block';document.querySelector('#bookingForm').style.display='none'};
-let onlineConfig=null;
-fetch('/api/enquiry',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{onlineConfig=c}).catch(()=>{});
-function offerOnlineSend(success,ref,f){
-  if(!onlineConfig?.enabled)return;
-  const data={ref,name:f('bookName'),email:f('bookEmail'),experience:f('bookPackage'),country:f('bookCountry'),date:f('bookDate'),people:f('bookPeople'),notes:f('bookNotes')};
-  const panel=document.createElement('div'),status=document.createElement('p'),trap=document.createElement('input'),submit=document.createElement('button');
-  trap.type='text';trap.name='website';trap.tabIndex=-1;trap.autocomplete='off';trap.setAttribute('aria-hidden','true');trap.style.cssText='position:absolute;left:-10000px;width:1px;height:1px;';
-  status.setAttribute('role','status');submit.type='button';submit.className='btn';submit.textContent='SEND ENQUIRY ONLINE';
-  panel.append(status,trap,submit);success.prepend(panel);status.textContent='Send your enquiry directly or use the email option below.';
-  submit.onclick=async()=>{submit.disabled=true;status.textContent='Sending your enquiry…';try{const r=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,website:trap.value,t:onlineConfig.t,proof:onlineConfig.proof})});const result=await r.json();if(!r.ok||!result.received)throw Error(result.error||'Could not send.');status.textContent=result.acknowledgement?'Enquiry accepted for delivery. An acknowledgement email has also been requested.':'Enquiry accepted for delivery. Automatic acknowledgement is temporarily unavailable.';submit.textContent='ENQUIRY SENT';}catch(e){status.textContent=e.message||'Sending failed. Please try again.';submit.disabled=false;}};
+const bookingForm=document.querySelector('#bookingForm'),bookingStatus=document.querySelector('#bookingStatus'),bookingSubmit=document.querySelector('#bookingSubmit'),bookingFallback=document.querySelector('#bookingFallback'),bookingDemo=document.querySelector('#bookingDemo'),bookingEmailFallback=document.querySelector('#bookingEmailFallback');
+const businessEmail='hello@veltraza.tours';
+const demoPreview=location.hostname.endsWith('.vercel.app')&&!['openwordtravel.vercel.app'].includes(location.hostname);
+let bookingBusy=false,bookingRef=null,bookingTrigger=null,onlineConfig=null,configFetchedAt=0,configPromise=null;
+function bookingValues(){const f=id=>document.getElementById(id).value.trim();return {name:f('bookName'),email:f('bookEmail'),experience:f('bookPackage'),country:f('bookCountry'),date:f('bookDate'),people:f('bookPeople'),notes:f('bookNotes'),website:f('bookWebsite')}}
+function makeReference(){const bits=crypto.getRandomValues(new Uint8Array(5));return 'VTZ-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+Array.from(bits,v=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[v%36]).join('')}
+function setBookingStatus(message='',error=false){bookingStatus.hidden=!message;bookingStatus.classList.toggle('is-error',error);bookingStatus.textContent=message}
+function fallback(d){const lines=['VELTRAZA TOURS – BOOKING REQUEST','Reference: '+bookingRef,'Experience: '+d.experience,'Name: '+d.name,'Email: '+d.email,'Country: '+d.country,'Preferred date: '+(d.date||'Flexible'),'Travellers: '+d.people,'Notes: '+(d.notes||'None'),'','Availability and final pricing are subject to confirmation.'];bookingEmailFallback.href='mailto:'+businessEmail+'?subject='+encodeURIComponent('Booking request '+bookingRef)+'&body='+encodeURIComponent(lines.join('\n'));bookingFallback.hidden=false}
+function refreshConfig(force=false){
+ if(configPromise)return configPromise;
+ if(!force&&onlineConfig&&Date.now()-configFetchedAt<30*60*1000)return Promise.resolve(onlineConfig);
+ configPromise=fetch('/api/enquiry',{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null).catch(()=>null).then(c=>{onlineConfig=c;configFetchedAt=Date.now();return c}).finally(()=>{configPromise=null});
+ return configPromise
 }
+function showConfirmation(d,result,demo=false){
+ const section=document.querySelector('#bookingConfirmation'),dialog=modal.querySelector('.modal');
+ document.querySelector('#bookingIntro').hidden=true;bookingForm.hidden=true;
+ document.querySelector('#confirmationMode').hidden=!demo;
+ document.querySelector('#confirmationTitle').textContent='Booking request received.';
+ document.querySelector('#confirmationDetail').textContent=demo?'This is a sample of what your customers will see. No request was submitted.':result.acknowledgement?'Your request has been sent to our travel team. A receipt has also been sent to your email address.':'Your request has been sent to our travel team. The automatic email receipt is temporarily unavailable.';
+ document.querySelector('#confirmationRef').textContent=result.ref;
+ document.querySelector('#confirmationJourney').textContent=d.experience;
+ document.querySelector('#confirmationTravellers').textContent=d.people+' '+(d.people==='1'?'traveller':'travellers')+(d.date?' · '+d.date:'');
+ modal.setAttribute('aria-labelledby','confirmationTitle');
+ dialog.classList.add('is-confirmed');section.hidden=false;dialog.scrollTop=0;document.querySelector('#confirmationTitle').focus({preventScroll:true});
+}
+bookingDemo.hidden=!demoPreview;
+bookingDemo.addEventListener('click',()=>showConfirmation({experience:'The Mara Signature Safari',people:'2',date:''},{ref:'VTZ-DEMO',acknowledgement:false},true));
+document.querySelector('#confirmationDone').addEventListener('click',closeBook);
+bookingForm.onsubmit=async e=>{
+ e.preventDefault();if(bookingBusy)return;
+ const d=bookingValues();
+ if(demoPreview){setBookingStatus('This preview does not send bookings. Use the sample confirmation to see the customer experience.',true);return}
+ bookingRef??=makeReference();
+ bookingBusy=true;bookingSubmit.disabled=true;bookingSubmit.textContent='Sending request…';bookingFallback.hidden=true;setBookingStatus('Sending your booking request securely.');
+ try{
+  let config=await refreshConfig();
+  if(!config?.enabled){config=await refreshConfig(true);if(!config?.enabled)throw Error('Online booking is temporarily unavailable. Your details are still here.')}
+  // Tokens are minted by the API and must be at least two seconds old.
+  const age=Date.now()-config.t;
+  if(age<2100)await new Promise(resolve=>setTimeout(resolve,2100-Math.max(0,age)));
+  const r=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...d,ref:bookingRef,t:config.t,proof:config.proof}),signal:AbortSignal.timeout(45000)});
+  const result=await r.json();
+  if(!r.ok||!result.received){if(r.status===400)onlineConfig=null;throw Error(result.error||'We could not submit your request.')}
+  showConfirmation(d,result);bookingRef=null;bookingForm.reset();
+ }catch(e){setBookingStatus(e.name==='TimeoutError'?'The connection timed out. We could not confirm receipt. Contact us with your reference before resubmitting.':(e.message||'We could not confirm receipt. Please try again.'),true);fallback(d)}
+ finally{bookingBusy=false;bookingSubmit.disabled=false;bookingSubmit.textContent='Send booking request'}
+};
+refreshConfig();
+
 document.querySelector('#journeyMore').addEventListener('click',()=>{visiblePackages+=3;render()});
 
 document.querySelector('#bookDate').min=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().split('T')[0];document.querySelector('#year').textContent=new Date().getFullYear();render();
