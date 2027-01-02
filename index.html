@@ -5,7 +5,7 @@
 
 <meta name="description" content="Tailor-made African safaris, beach escapes and journeys around the world, planned from Kenya.">
 <title>VELTRAZA TOURS | Luxury Safaris &amp; Worldwide Journeys</title>
-<link rel="stylesheet" href="/assets/veltraza/site.css?v=20261231-earth1"><link rel="preload" href="/assets/veltraza/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/assets/veltraza/photos/safari-sunset.webp">
+<link rel="stylesheet" href="/assets/veltraza/site.css?v=20270102-destinations1"><link rel="preload" href="/assets/veltraza/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/assets/veltraza/photos/safari-sunset.webp">
 <link rel="canonical" href="https://www.veltraza.tours/"/>
 <meta name="robots" content="index, follow"/>
 <meta name="theme-color" content="#071d35"/>
@@ -52,6 +52,13 @@
      <canvas id="discoverCanvas" aria-label="Interactive globe; rotate by dragging, select a country by clicking or use the country selector"></canvas>
      <div class="discover-markers" id="discoverMarkers"></div>
    </div>
+   <div class="regional-map" id="regionalMap" tabindex="0" role="region" aria-label="Interactive regional map; drag to pan, use zoom controls or choose a destination" hidden>
+     <div id="regionalTiles" aria-hidden="true"></div><div id="regionalPins"></div>
+     <div class="regional-layers"><button id="regionalSatellite" type="button" aria-pressed="true">Satellite</button><button id="regionalStreet" type="button" aria-pressed="false">Street map</button></div>
+     <div class="regional-controls"><button id="regionalZoomIn" type="button" aria-label="Zoom in">+</button><button id="regionalZoomOut" type="button" aria-label="Zoom out">−</button><button id="regionalFit" type="button" aria-label="Show all destinations">Fit</button></div>
+     <div class="regional-label"><strong id="regionalMapLabel"></strong><a id="regionalDetailsLink" href="#discoverPanel" hidden>View details</a><span id="regionalScale"></span></div>
+     <div class="regional-credit" id="regionalCredit"></div><div id="regionalStatus" class="regional-status" role="status"></div>
+   </div>
    <div class="discover-tools">
      <div class="discover-instruction"><span></span><span id="discoverHint">Drag to rotate · Tap a country</span></div>
      <label class="discover-country-select">Country <select id="discoverCountrySelect"><option value="">Choose country</option></select></label>
@@ -62,12 +69,15 @@
    <div class="discover-photo"><img id="discoverPhoto" src="/assets/veltraza/photos/savannah-tree.webp" alt="Acacia tree on the African savannah at sunset"><div class="discover-photo-content"><span id="discoverOverline"></span><h3 id="discoverTitle">Choose a country</h3></div></div>
    <div class="discover-detail">
      <p id="discoverIntro">254 attractions across 63 featured countries. Select a country for destinations and starting prices.</p>
-     <div id="discoverAttractions" class="discover-attractions" hidden></div>
+     
      <div id="discoverPrice" class="discover-price" hidden>
        <div><span id="discoverPackage"></span><strong id="discoverAmount"></strong><small id="discoverDuration"></small></div>
        <button type="button" class="btn discover-book" id="discoverBook" data-book="">Request quote</button>
      </div>
      <p id="discoverDisclaimer" class="discover-disclaimer" hidden>Indicative starting package price per adult sharing. International flights excluded; final rates depend on travel dates and availability. Not an attraction entrance fee.</p>
+     <div class="destination-location" id="destinationLocation" hidden><span id="destinationCoordinates"></span><a id="destinationMapLink" target="_blank" rel="noopener">Open in Google Maps</a></div>
+     <div id="destinationBrowse" class="destination-browse" hidden><label for="destinationSearch">Find an attraction</label><input id="destinationSearch" type="search" placeholder="Search destinations" autocomplete="off"><p id="destinationCount" aria-live="polite"></p><div id="discoverAttractions" class="discover-attractions" hidden></div></div>
+
      <button id="discoverKenya" type="button" class="btn discover-book">Explore Kenya</button>
      <button id="discoverBack" type="button" hidden>Back to globe</button>
    </div>
@@ -123,7 +133,7 @@
  </div>
  <div class="confirmation-body"><p id="confirmationMode" hidden>Preview · No email sent</p><h2 id="confirmationTitle" tabindex="-1">Booking request received.</h2><p id="confirmationDetail"></p><dl class="confirmation-details"><div><dt>Reference</dt><dd id="confirmationRef"></dd></div><div><dt>Journey</dt><dd id="confirmationJourney"></dd></div><div><dt>Travel party</dt><dd id="confirmationTravellers"></dd></div></dl><p class="confirmation-note">Our team will confirm availability, final pricing and next steps. Your reservation is pending.</p><button type="button" class="btn" id="confirmationDone">Continue exploring</button></div>
  </section><form id="bookingForm"><p class="notice">We use your details to respond to your travel enquiry. Read our <a style="text-decoration:underline" href="/privacy.html" >Privacy Policy</a> and <a style="text-decoration:underline" href="/booking-terms.html" >Booking Terms</a> before continuing. Do not enter passport, payment or sensitive personal details.</p><div class="form-grid"><div class="field full"><label for="bookPackage">Selected experience</label><select id="bookPackage" required=""></select></div><div class="field"><label for="bookName">Full name *</label><input id="bookName" maxlength="100" placeholder="Your full name" required=""/></div><div class="field"><label for="bookEmail">Email address *</label><input id="bookEmail" placeholder="name@example.com" required="" type="email"/></div><div class="field"><label for="bookCountry">Country of residence</label><input id="bookCountry" placeholder="e.g. United Kingdom"/></div><div class="field"><label for="bookDate">Preferred start date</label><input id="bookDate" type="date"/></div><div class="field"><label for="bookPeople">Number of travellers *</label><input id="bookPeople" max="30" min="1" required="" type="number" value="2"/></div><div class="field full"><label for="bookNotes">Your dream journey</label><textarea id="bookNotes" placeholder="Tell us about your interests, preferred accommodation, room sharing, residency (for safari rates), or any special occasion..."></textarea></div></div><p class="notice">Submitting this form requests a booking. No payment is collected and availability is subject to confirmation.</p><div class="booking-trap" aria-hidden="true"><label for="bookWebsite">Website</label><input id="bookWebsite" name="website" tabindex="-1" autocomplete="off"></div><p id="bookingStatus" class="booking-status" role="status" aria-live="polite" hidden></p><button class="btn" id="bookingSubmit" type="submit">Send booking request</button><div id="bookingFallback" class="booking-fallback" hidden><a id="bookingEmailFallback" href="mailto:hello@veltraza.tours">Send by email instead</a></div><button type="button" id="bookingDemo" class="booking-demo" hidden>Preview sample confirmation</button></form></div></div>
-<script src="/assets/veltraza/app.js?v=20261231-earth1" defer></script><script src="/assets/veltraza/world-geography.js?v=20261231-earth1" defer></script><script src="/assets/veltraza/discover.js?v=20261231-earth1" defer></script>
+<script src="/assets/veltraza/app.js?v=20270102-destinations1" defer></script><script src="/assets/veltraza/world-geography.js?v=20270102-destinations1" defer></script><script src="/assets/veltraza/regional-map.js?v=20270102-destinations1" defer></script><script src="/assets/veltraza/discover.js?v=20270102-destinations1" defer></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});}</script></body></html>
 
 

@@ -94,6 +94,25 @@
  catalog.IDN.places.push(['Yogyakarta',110.37,-7.8],['Lombok',116.33,-8.58]);
  catalog.JPN.places.push(['Osaka',135.5,34.69],['Hiroshima',132.46,34.39],['Nara',135.8,34.69]);
 
+ const regionalElement=$('regionalMap'), regionalMap=window.VeltrazaRegionalMap(regionalElement,i=>choosePlace(i));
+ const destinationSearch=$('destinationSearch');
+ function hideRegional(){regionalMap.close();$('discoverSphere').hidden=false;root.classList.remove('regional-active');$('destinationBrowse').hidden=true;$('destinationLocation').hidden=true}
+ function showRegional(c,data){$('discoverSphere').hidden=true;root.classList.add('regional-active');regionalMap.open(data?.center||c.c,data?.places||[]);$('destinationBrowse').hidden=!data;$('destinationLocation').hidden=true;destinationSearch.value=''}
+ function locationFor(p){$('destinationLocation').hidden=false;$('destinationCoordinates').textContent='Approx. location: '+Math.abs(p[2]).toFixed(2)+'° '+(p[2]<0?'S':'N')+' · '+Math.abs(p[1]).toFixed(2)+'° '+(p[1]<0?'W':'E');$('destinationMapLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p[0]+' '+countryById[selectedCountry].n)}
+ const kenyaDescriptions={
+ 'Maasai Mara':'Open savannah, wildlife drives and seasonal migration experiences in southwestern Kenya.',
+ 'Amboseli':'Elephant herds and views towards Mount Kilimanjaro in southern Kenya.',
+ 'Diani Beach':'Indian Ocean beaches on Kenya’s south coast, ideal for coastal stays.',
+ 'Lake Nakuru':'A Rift Valley lake and national park with birdlife and wildlife viewing.',
+ 'Nairobi National Park':'A wildlife park just south of Nairobi, convenient for city-based safari itineraries.',
+ 'Tsavo':'A vast safari region in southeastern Kenya, with red-earth landscapes and diverse wildlife.',
+ 'Samburu National Reserve':'A northern Kenya reserve beside the Ewaso Ng’iro River.',
+ 'Lamu Old Town':'A historic Swahili coastal town on Lamu Island.',
+ 'Lake Naivasha':'A freshwater lake in the Great Rift Valley, with birdlife and nearby nature experiences.',
+ 'Mount Kenya':'A highland mountain landscape with walking and trekking experiences.',
+ 'Watamu':'A coastal destination near Malindi, known for beaches and marine environments.',
+ 'Hell’s Gate National Park':'A Rift Valley landscape near Naivasha with cliffs, gorges and outdoor activities.'
+ };
  const countryById=Object.fromEntries(countries.map(c=>[c.id,c]));
  const packageById=Object.fromEntries(packages.map(p=>[p.id,p]));
  const priceText=p=>'From $'+p.priceUSD.toLocaleString('en-US');
@@ -290,34 +309,36 @@
   }
  }
  function setPhoto(file,alt){let img=$('discoverPhoto');img.parentElement.classList.toggle('is-placeholder',!file);if(file){img.src='/assets/veltraza/photos/'+file+'.webp';img.alt=alt;img.hidden=false}else{img.hidden=true}}
- function listPlaces(places){let list=$('discoverAttractions'),scroll=list.dataset.country===selectedCountry?list.scrollTop:0;list.dataset.country=selectedCountry||'';list.replaceChildren();places.forEach((p,i)=>{let btn=document.createElement('button');btn.type='button';btn.className='discover-attraction';btn.setAttribute('aria-pressed',String(i===selectedPlace));let name=document.createElement('span'),rate=document.createElement('span');name.className='attraction-name';rate.className='attraction-rate';name.textContent=p[0];let pack=packageById[p[3]];rate.textContent=pack?priceText(pack):'Request quote';btn.append(name,rate);btn.addEventListener('click',()=>choosePlace(i));list.append(btn)});list.hidden=!places.length;list.scrollTop=scroll}
+ function listPlaces(places){let list=$('discoverAttractions'),scroll=list.dataset.country===selectedCountry?list.scrollTop:0;list.dataset.country=selectedCountry||'';list.replaceChildren();places.forEach((p,i)=>{let btn=document.createElement('button');btn.type='button';btn.className='discover-attraction';btn.setAttribute('aria-pressed',String(i===selectedPlace));let number=document.createElement('span');number.className='destination-number';number.textContent=i+1;let name=document.createElement('span'),rate=document.createElement('span');name.className='attraction-name';rate.className='attraction-rate';name.textContent=p[0];let pack=packageById[p[3]];rate.textContent=pack?priceText(pack):'Request quote';btn.append(number,name,rate);btn.addEventListener('click',()=>choosePlace(i));list.append(btn)});list.hidden=!places.length;list.scrollTop=scroll;filterPlaces()}
+ function filterPlaces(){const q=destinationSearch.value.trim().toLocaleLowerCase();let count=0;for(const b of $('discoverAttractions').children){const match=b.querySelector('.attraction-name').textContent.toLocaleLowerCase().includes(q);b.hidden=!match;if(match)count++}$('destinationCount').textContent=count+' destination'+(count===1?'':'s')+(q?' found':' in this country')}
+ destinationSearch.addEventListener('input',filterPlaces);
  function reset(){
   if(!selectedCountry&&!transitioning)return;
-  returningToWorld=true;userPaused=false;selectedCountry=null;selectedPlace=-1;countrySelect.value='';$('discoverCountryLabel').textContent='The world';$('discoverHint').textContent='Drag to rotate · Tap a country';
+  hideRegional();returningToWorld=true;userPaused=false;selectedCountry=null;selectedPlace=-1;countrySelect.value='';$('discoverCountryLabel').textContent='The world';$('discoverHint').textContent='Drag to rotate · Tap a country';
   pendingPanel=()=>{$('discoverOverline').textContent='';$('discoverTitle').textContent='Choose a country';setPhoto('savannah-tree','Acacia tree on the African savannah at sunset');
    $('discoverIntro').textContent=worldIntro;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;$('discoverAttractions').hidden=true;$('discoverKenya').hidden=false;$('discoverBack').hidden=true};
   updateSpinButton();animate(clon,clat,1)
  }
  function chooseCountry(id){
-  let c=countryById[id];if(!c)return;returningToWorld=false;let data=catalog[id];selectedCountry=id;selectedPlace=-1;countrySelect.value=id;$('discoverCountryLabel').textContent=c.n;
-  $('discoverHint').textContent=data?'Select a glowing attraction':'Drag to explore nearby countries';
+  let c=countryById[id];if(!c)return;if(transitioning){cancelAnimationFrame(raf);finishFlight()}returningToWorld=false;let data=catalog[id];selectedCountry=id;selectedPlace=-1;countrySelect.value=id;$('discoverCountryLabel').textContent=c.n;
+  $('discoverHint').textContent=data?'Choose a numbered pin or destination':'Explore this region on the map';
   pendingPanel=()=>{
    $('discoverKenya').hidden=true;$('discoverBack').hidden=false;$('discoverPrice').hidden=true;$('discoverDisclaimer').hidden=true;
    $('discoverOverline').textContent=data?(data.places.length+' featured attractions'):'Explore destinations';
    $('discoverTitle').textContent=c.n;setPhoto(data?.photo,'Travel inspiration for '+c.n);
    $('discoverIntro').textContent=data?'Choose an attraction to see its available package and starting rate.':'We have not published attraction rates for this country yet. Ask us about a tailor-made journey.';
-   listPlaces(data?.places||[]);
+   showRegional(c,data);listPlaces(data?.places||[]);
    if(!data){let btn=$('discoverBook');btn.removeAttribute('data-book');btn.dataset.destination=c.n;$('discoverPackage').textContent='Tailor-made itinerary';$('discoverAmount').textContent='On request';$('discoverDuration').textContent='Custom quotation';$('discoverPrice').hidden=false}
   };
-  updateSpinButton();animate(...(data?.center||c.c),data?.zoom||2.5)
+  updateSpinButton();const show=pendingPanel;pendingPanel=null;if(show)show();rebuildMarkers();draw(true)
  }
  function choosePlace(i){
   let data=catalog[selectedCountry],p=data?.places[i];if(!p)return;selectedPlace=i;const pack=packageById[p[3]],name=p[0];
   $('discoverOverline').textContent=countryById[selectedCountry].n;$('discoverTitle').textContent=name;setPhoto(p[4], 'Travel inspiration for '+name);
-  $('discoverIntro').textContent=pack?pack.subtitle:'A personal itinerary and current rates can be arranged on request.';
-  $('discoverPackage').textContent=pack?.name||'Tailor-made itinerary';$('discoverAmount').textContent=pack?priceText(pack):'On request';$('discoverDuration').textContent=pack?pack.days+' · USD per adult sharing':'Custom quotation';
+  $('discoverIntro').textContent=(selectedCountry==='KEN'&&kenyaDescriptions[name])||pack?.subtitle||'A tailor-made visit to '+name+' in '+countryById[selectedCountry].n+' can be arranged on request.';
+  $('discoverPackage').textContent=pack?.name||'Tailor-made itinerary';$('discoverAmount').textContent=pack?priceText(pack):'On request';$('discoverDuration').textContent=pack?pack.days+' · '+pack.style+' · USD per adult sharing':'Custom quotation';
   let book=$('discoverBook');if(pack){book.dataset.book=pack.name;book.removeAttribute('data-destination')}else{book.removeAttribute('data-book');book.dataset.destination=name}
-  $('discoverPrice').hidden=false;$('discoverDisclaimer').hidden=!pack;listPlaces(data.places);rebuildMarkers();draw(true)
+  regionalMap.select(i);locationFor(p);$('discoverPrice').hidden=false;$('discoverDisclaimer').hidden=!pack;listPlaces(data.places);rebuildMarkers();draw(true)
  }
  surface.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);if(transitioning)finishFlight();interruptIdle();drag={x:e.clientX,y:e.clientY,lon:clon,lat:clat,moved:false};surface.setPointerCapture(e.pointerId)});
  surface.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;if(!drag.moved)return;clon=drag.lon-dx*.48/zoom;clat=Math.max(-80,Math.min(80,drag.lat+dy*.42/zoom));requestDraw()});
@@ -330,8 +351,7 @@
  document.addEventListener('visibilitychange',()=>{lastSpin=0;if(document.hidden){cancelAnimationFrame(spinRaf);spinRaf=0;root.dataset.rotation='paused'}else scheduleSpin()});
  $('globeReset').addEventListener('click',reset);
  $('discoverBack').addEventListener('click',()=>{
-  $('discoverSphere').scrollIntoView({block:'center',behavior:motionPreference.matches?'instant':'smooth'});
-  reset()
+  reset();$('discoverSphere').scrollIntoView({block:'center',behavior:motionPreference.matches?'instant':'smooth'})
  });$('discoverKenya').addEventListener('click',()=>chooseCountry('KEN'));countrySelect.addEventListener('change',()=>countrySelect.value?chooseCountry(countrySelect.value):reset());
  new ResizeObserver(resize).observe(surface);
  drawTexture();rebuildMarkers();resize();updateSpinButton();
